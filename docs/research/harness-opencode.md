@@ -364,8 +364,8 @@ Sources: https://opencode.ai/docs/plugins/ , https://opencode.ai/docs/config/ , 
   ```jsonc
   {
     "$schema": "https://opencode.ai/config.json",
-    "plugins": ["/Users/me/Projects/shipyard/opencode", { "package": "./plugins/local", "options": { "strict": true } }],
-    "skills": ["/Users/me/Projects/shipyard/skills"]
+    "plugins": ["/path/to/shipinetics/opencode", { "package": "./plugins/local", "options": { "strict": true } }],
+    "skills": ["/path/to/shipinetics/skills"]
   }
   ```
 
