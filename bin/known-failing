@@ -23,8 +23,9 @@
 # .shipinetics/pending/.
 # Most runners write JUnit XML: vitest --reporter=junit, jest-junit, pytest --junitxml,
 # go-junit-report, cargo nextest, Playwright's junit reporter.
-# Without a list, every failure counts. A report with no test cases fails, so a broken runner
-# can't pass as "nothing new failed".
+# Without a list, every failure counts. A missing report, or one with no test cases, fails.
+# But check can't tell this run's report from one that an earlier run left at the same path.
+# So give each run a new report path (mktemp -d). If not, an old report can pass a broken run.
 # In <cmd>, {junit} is the path the command must write its JUnit report to, and {ids} a file with
 # the IDs to run, one per line (a command may ignore it and run the whole suite).
 # A re-run never turns a failure into a pass: it only tells a race from a real break.
@@ -185,6 +186,6 @@ case "$cmd" in
       exit 1
     fi
     ;;
-  -h|--help|"") sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//' ;;
+  -h|--help|"") sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//' ;;
   *) die "unknown command: $cmd" ;;
 esac
