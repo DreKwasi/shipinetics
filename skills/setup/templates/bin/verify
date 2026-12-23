@@ -34,10 +34,14 @@ changed() {
   fi
 }
 
-# parallel <step function> ...: run steps at once, print each one's output, fail if any did
+# parallel <step function> ...: run steps at once, print each one's output, fail if any did.
+# If verify is stopped (Ctrl-C, a timeout), it stops its process group: the steps, and the test
+# runners, workers and browsers that they started. Otherwise they keep running.
 parallel() {
   local tmp fn n names=() pids=() i=0 rc=0
   tmp="$(mktemp -d "${TMPDIR:-/tmp}/verify.XXXXXX")"
+  # shellcheck disable=SC2064  # expand $tmp now
+  trap "trap - INT TERM HUP; rm -rf $(printf '%q' "$tmp"); kill -TERM 0 2>/dev/null; exit 130" INT TERM HUP
   for fn in "$@"; do
     n="${fn#check_}"; names+=("${n//_/ }")
     ( "$fn" ) >"$tmp/$i.log" 2>&1 &
@@ -51,6 +55,7 @@ parallel() {
       printf '\n==> %s: FAILED\n' "${names[$i]}"; cat "$tmp/$i.log"; rc=1
     fi
   done
+  trap - INT TERM HUP
   rm -rf "$tmp"
   return "$rc"
 }

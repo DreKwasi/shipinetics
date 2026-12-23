@@ -141,7 +141,7 @@ The steps, in short:
 2. **Route.** For S and up, the agent offers two or three [routes](../GLOSSARY.md#the-task-loop) with the companion skills that each route uses, and the user chooses one.
 3. **Research** (M and up). The agent reads the code paths and writes each claim with its evidence in the worksheet.
 4. **Spec and plan.** For M and up, the agent writes a [spec](../GLOSSARY.md#the-task-loop) with [acceptance criteria](../GLOSSARY.md#the-task-loop) (`AC1`, `AC2` ...) and gets a plan review. For S and XS, the criteria go in the worksheet.
-5. **Implement.** The agent makes small steps and commits each one with a `Worksheet:` trailer. The pre-commit hook refuses a commit over 400 changed lines, by default.
+5. **Implement.** The agent makes small steps and commits each one with a `Worksheet:` trailer.
 6. **Tests.** Test-writer writes the tests, not the main agent (section 4).
 7. **Run the app.** The agent starts the app from the [verification map](../GLOSSARY.md#checks) and uses the feature through each entry point. Then it asks the user once whether to record [evidence](../GLOSSARY.md#checks) ([ADR 0005](adr/0005-evidence-is-the-users-choice.md)).
 8. **Verify.** The agent runs `shipinetics-verify`. "Done" means that the complete verify passed on the final code (section 6).
@@ -150,16 +150,18 @@ The steps, in short:
 
 ## 4. Who does what
 
-The [main agent](../GLOSSARY.md#agents) writes the code and runs the loop. It never reviews its own work and never writes its own tests. [Subagents](../GLOSSARY.md#agents) do that work, each in a fresh context:
+The [main agent](../GLOSSARY.md#agents) runs the loop. For an XS task it writes the code itself. For larger tasks it gives the steps to builder and executor. It never reviews its own work and never writes its own tests. [Subagents](../GLOSSARY.md#agents) do that work, each in a fresh context:
 
 | Subagent | File | Model and effort | What it does |
 |---|---|---|---|
-| test-writer | [`agents/test-writer.md`](../agents/test-writer.md) | Opus, medium | Writes and changes tests from the acceptance criteria. It is the only agent that can edit test files ([ADR 0003](adr/0003-only-test-writer-writes-tests.md)). It reports suspected bugs, and does not fix source |
-| test-plan-reviewer | [`agents/test-plan-reviewer.md`](../agents/test-plan-reviewer.md) | Sonnet, high | Reviews test-writer's plan against the spec before any test is written. It gives KEEP, CUT, MERGE, MOVE or REWRITE for each row |
-| reviewer | [`agents/reviewer.md`](../agents/reviewer.md) | Opus, high | Reviews research, plans, diffs, docs and wrap-ups, with a persona when one applies. It also gives the merge-risk grade. It never edits files |
-| security-reviewer | [`agents/security-reviewer.md`](../agents/security-reviewer.md) | Opus, medium | Reviews a change that touches security, with the `security-audit` companion |
-| ui-reviewer | [`agents/ui-reviewer.md`](../agents/ui-reviewer.md) | Opus, medium | Reviews a change that touches UI against `DESIGN.md`, with the Impeccable companion and real screenshots |
-| live-tester | [`agents/live-tester.md`](../agents/live-tester.md) | Sonnet, medium | Uses the change in the real running app at wrap-up. It reports PASS, ISSUES or BLOCKED for each feature |
+| builder | [`agents/builder.md`](../agents/builder.md) | Opus 5.6, high | Builds the steps that need design or judgment, and commits each one. It returns the steps that are then fully set, for executor |
+| executor | [`agents/executor.md`](../agents/executor.md) | Sonnet 5.6, high | Carries out the steps that are fully set, and commits each one. It stops and asks when a step needs a decision |
+| test-writer | [`agents/test-writer.md`](../agents/test-writer.md) | Opus 5.6, medium | Writes and changes tests from the acceptance criteria. It is the only agent that can edit test files ([ADR 0003](adr/0003-only-test-writer-writes-tests.md)). It reports suspected bugs, and does not fix source |
+| test-plan-reviewer | [`agents/test-plan-reviewer.md`](../agents/test-plan-reviewer.md) | Sonnet 5.6, high | Reviews test-writer's plan against the spec before any test is written. It gives KEEP, CUT, MERGE, MOVE or REWRITE for each row |
+| reviewer | [`agents/reviewer.md`](../agents/reviewer.md) | Opus 5.6, high | Reviews research, plans, diffs, docs and wrap-ups, with a persona when one applies. It also gives the merge-risk grade. It never edits files |
+| security-reviewer | [`agents/security-reviewer.md`](../agents/security-reviewer.md) | Opus 5.6, medium | Reviews a change that touches security, with the `security-audit` companion |
+| ui-reviewer | [`agents/ui-reviewer.md`](../agents/ui-reviewer.md) | Opus 5.6, medium | Reviews a change that touches UI against `DESIGN.md`, with the Impeccable companion and real screenshots |
+| live-tester | [`agents/live-tester.md`](../agents/live-tester.md) | Sonnet 5.6, medium | Uses the change in the real running app at wrap-up. It reports PASS, ISSUES or BLOCKED for each feature |
 
 The subagent files name Claude models today. [ADR 0007](adr/0007-models-by-role.md) plans a model role for each subagent in place of a model, but that is not built yet.
 

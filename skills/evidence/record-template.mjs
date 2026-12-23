@@ -47,6 +47,10 @@ const mark = async (label) => {
 const pause = (ms = 1000) => page.waitForTimeout(ms);
 const type = (locator, text) => locator.pressSequentially(text, { delay: 80 }); // not fill(): it is instant
 
+// The steps run inside try, so the browser always closes, also when a step fails. A browser that
+// stays open keeps its processes running after the script ends.
+try {
+
 // ---- Steps: one block per acceptance criterion. Show the observable result, then mark it. ----
 
 // AC1: <criterion text>
@@ -68,13 +72,15 @@ await mark('mobile');
 
 // ---- End of steps ----
 
-const video = page.video();
-await context.close();
-if (video) {
-  await video.saveAs(path.join(out, recording));
-  await video.delete();
+} finally {
+  const video = page.video();
+  await context.close();
+  if (video) {
+    await video.saveAs(path.join(out, recording));
+    await video.delete();
+  }
+  await browser.close();
 }
-await browser.close();
 
 if (errors.length) {
   console.error(`Errors during the walkthrough:\n${errors.join('\n')}`);

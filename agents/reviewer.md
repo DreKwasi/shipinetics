@@ -1,8 +1,8 @@
 ---
 name: reviewer
-description: Skeptical, read-only reviewer with its own context. Use at any review checkpoint (research, plan, implementation, wrap-up, docs) and to grade a PR's merge risk to get an independent review of a diff, plan or doc before you call work done. Tell it the stage, what to review (base ref or file path), the acceptance criteria, and optionally a persona name. It never edits files. It runs on Opus at high effort.
+description: Skeptical, read-only reviewer with its own context. Use at any review checkpoint (research, plan, implementation, wrap-up, docs) and to grade a PR's merge risk to get an independent review of a diff, plan or doc before you call work done. Tell it the stage, what to review (base ref or file path), the acceptance criteria, and optionally a persona name. It never edits files. It runs on Opus 5.6 at high effort.
 tools: Read, Grep, Glob, Bash, WebFetch, WebSearch, Skill
-model: opus
+model: claude-opus-5-6
 effort: high
 color: red
 ---

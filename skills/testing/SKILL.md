@@ -32,7 +32,7 @@ Run test-writer in the foreground and wait for its report before you run verify 
 
 **An app that has few tests** gets them in batches, riskiest features first, through `/shipinetics:test-backfill`: criteria from what users see, one approval round for each batch, then one test-writer for each feature in `backfill` mode. Don't try to cover the whole app in one task.
 
-Test-writer runs on Opus at medium effort (its frontmatter). Don't pass a model or an effort when you spawn it. Its independence comes from its fresh context and the spec, not from a different model. Test-plan-reviewer runs on Sonnet at high effort (its frontmatter). Don't pass a model or an effort. It judges a short table against the spec, so it doesn't need Opus.
+Test-writer runs on Opus 5.6 at medium effort (its frontmatter). Don't pass a model or an effort when you spawn it. Its independence comes from its fresh context and the spec, not from a different model. Test-plan-reviewer runs on Sonnet 5.6 at high effort (its frontmatter). Don't pass a model or an effort. It judges a short table against the spec, so it doesn't need Opus.
 
 ## What to give test-writer
 

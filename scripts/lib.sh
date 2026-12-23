@@ -1238,8 +1238,12 @@ sy_verify_log() {
 # Records the pass, logs the timing, and returns the command's status. Afterwards SY_VERIFY_TIER
 # is the tier that ran, SY_VERIFY_FP the fingerprint, SY_VERIFY_LOG the output, and SY_VERIFY_RAN
 # is 1 if the command ran (0 if a recorded pass was reused).
+# The command runs in its own process group (scripts/procs.py), so the test runners, workers,
+# browsers and servers that it starts stop when it ends, when it is stopped, and when whatever
+# started it is killed. SHIPINETICS_VERIFY_TIMEOUT=<seconds> stops the whole group after that
+# time (exit 124). Without python3, the command runs directly, as before.
 sy_verify_run() {
-  local root="$1" pkg="$2" tier="$3" list="$4" src="$5" cache sfx cmd t0 rc
+  local root="$1" pkg="$2" tier="$3" list="$4" src="$5" cache sfx cmd t0 rc timeout procs
   cache="$(sy_dir "$root")/.cache"; mkdir -p "$cache"
   sfx="$(sy_key_suffix "$pkg")"
   if [ "$tier" = quick ] && ! sy_has_quick "$root" "$pkg"; then tier=complete; fi
@@ -1254,11 +1258,17 @@ sy_verify_run() {
   # shellcheck disable=SC2034  # read by bin/shipinetics-verify
   SY_VERIFY_RAN=1
   t0="$(date +%s)"
+  procs="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/procs.py"
   (
     cd "$root" || exit 1
     export SHIPINETICS_VERIFY_TIER="$tier"
     if [ -n "$list" ]; then export SHIPINETICS_CHANGED_FILES="$list"; else unset SHIPINETICS_CHANGED_FILES; fi
-    sh -c "$cmd"
+    timeout="$(sy_env VERIFY_TIMEOUT "")"; case "$timeout" in *[!0-9]*) timeout="" ;; esac
+    if command -v python3 >/dev/null 2>&1; then
+      python3 -I "$procs" run --name "$tier" ${timeout:+--timeout "$timeout"} -- "$cmd"
+    else
+      sh -c "$cmd"
+    fi
   ) >"$SY_VERIFY_LOG" 2>&1
   rc=$?
   if [ "$rc" = 0 ]; then

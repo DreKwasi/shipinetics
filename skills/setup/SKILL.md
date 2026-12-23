@@ -83,7 +83,7 @@ Use one message, in this order: the findings, then the numbered questions, then 
   | A write outside the project is refused (`~/.claude/skills`, a global tool folder) | For you: the exact install command |
 
   A workaround never weakens a guardrail: it doesn't turn off a hook, read a secret or skip a check. Write in the setup log which workaround you used, so that the next agent uses it too.
-- **Commit as you go.** At least one commit per phase, more where a phase is big (in Phase 2, a commit per few system docs), each under 400 changed lines. Log each phase's result and proof in `docs/shipinetics-setup.md` as you finish it, so a stopped run can resume. From Phase 4 on the commit hooks are live. Setup belongs to no worksheet, so commit with `SHIPINETICS_ALLOW_NO_WORKSHEET=1`.
+- **Commit as you go.** At least one commit per phase, more where a phase is big (in Phase 2, a commit per few system docs). Log each phase's result and proof in `docs/shipinetics-setup.md` as you finish it, so a stopped run can resume. From Phase 4 on the commit hooks are live. Setup belongs to no worksheet, so commit with `SHIPINETICS_ALLOW_NO_WORKSHEET=1`.
 - Templates are in `${CLAUDE_SKILL_DIR}/templates/`. Copy them, then replace every `{{PLACEHOLDER}}` with real values. Delete sections that don't apply. No placeholder survives into the repo. (GitHub Actions `${{ ... }}` expressions in the CI template aren't placeholders. Leave them.)
 - Use a branch: `shipinetics-setup` unless the user is already on one for this.
 - **Start from a clean tree.** Before the first write, run `git status --porcelain` (in a workspace, in each repo that setup writes to). If it prints a line, show the lines to the user, and ask them to commit or stash the changes first. Never commit a file that setup didn't write: stage each file by its path, never with `git add .` or `git add -A`.
@@ -143,7 +143,7 @@ Most projects already have instructions for agents. Shipinetics adds its rules n
    |---|---|---|
    | "Write tests first", "TDD", "add tests with each change" | test-writer writes the tests | A hook enforces this: in a set-up project, the main agent can't write test files. The project's rule must change |
    | "Update the snapshots with `-u` when they fail", "regenerate the baseline" | Never regenerate a test, a snapshot or a baseline to get a pass | This rule always holds, and the project's rule must change. A human updates a snapshot or a baseline through `.shipinetics/pending/` |
-   | "One commit at the end", "squash" | A commit for each step, at most 400 lines | The pre-commit hook enforces the size. `max_lines` at the top of `.githooks/pre-commit` changes it, and `0` turns it off. PRs can still be squashed when they merge |
+   | "One commit at the end", "squash" | A commit for each step | The workflow asks for it, and no hook enforces it. PRs can still be squashed when they merge |
    | "Never use subagents" | Reviewers and test-writer are subagents | Without them, there is no independent review and no independent tests |
    | "Run `npm test` before you finish" | `shipinetics-verify` | Not a disagreement: set `verify_cmd` to the project's command ("Projects that already have a harness") |
    | "Don't start the servers, I run them" | Agents run the app | Not a disagreement: set `launch = user` in `.shipinetics/config` |
@@ -180,7 +180,7 @@ Check each point and fill this table. Status is **in place**, **partial** or **m
 | 2 | System docs | `docs/systems/*.md` with 7-line greppable headers, rule in `AGENTS.md` |
 | 3 | Run the app | `AGENTS.md` says exactly how to start the app, seed data and log in. `docs/verification/` holds the verification map: launch, doctor, drive, cleanup, and a file per main feature with every entry point |
 | 4 | Tests | e2e suite, `docs/testing/how-to-write-tests.md`, `docs/testing/test-index.md` |
-| 5 | Lint and fix | pre-commit hook that auto-fixes, with LLM fallback, and a commit size limit. commit-msg hook that requires the `Worksheet:` trailer |
+| 5 | Lint and fix | pre-commit hook that auto-fixes, with LLM fallback. commit-msg hook that requires the `Worksheet:` trailer |
 | 6 | Review | The reviewer agents load, project personas if any |
 | 7 | Worksheets | `docs/worksheets/`, tagging convention |
 | 8 | Feedback | `docs/agent-feedback.md` |
@@ -261,13 +261,12 @@ The goal is one loop that works end to end: the agent runs the checks itself, a 
 
 ## Phase 4: commit hooks (point 5)
 
-1. Copy `templates/bin/lint-fix` and `templates/bin/llm-fix` to `bin/`, `templates/pre-commit` to `.githooks/pre-commit`, `templates/commit-msg` to `.githooks/commit-msg` and `templates/pre-push` to `.githooks/pre-push`. The pre-push hook runs `bin/verify` on every push, shows each check and its time, and stops the push if a check fails. It doesn't need the plugin. Fill in the project's fixers and checkers in `bin/lint-fix`. In `.githooks/pre-commit`, add the project's generated files to `ignore`, and change the worksheets and evidence paths there if `.shipinetics/config` maps them elsewhere. Keep `max_lines` at 400 unless the user asks otherwise.
+1. Copy `templates/bin/lint-fix` and `templates/bin/llm-fix` to `bin/`, `templates/pre-commit` to `.githooks/pre-commit`, `templates/commit-msg` to `.githooks/commit-msg` and `templates/pre-push` to `.githooks/pre-push`. The pre-push hook runs `bin/verify` on every push, shows each check and its time, and stops the push if a check fails. It doesn't need the plugin. Fill in the project's fixers and checkers in `bin/lint-fix`.
 2. Before you set `core.hooksPath`, read what is there now: `git config --get core.hooksPath`, and the files in `.git/hooks` (`git rev-parse --git-path hooks`) whose names don't end in `.sample`. If either exists (a hook manager such as husky, lefthook or pre-commit, or Git LFS), tell the user what you found and that `.githooks` replaces it, and ask before you continue. The `pre-push` template runs Git LFS's pre-push itself. Git LFS's `post-checkout`, `post-commit` and `post-merge` hooks (file locking) stop: if the project uses LFS locking, copy those three hooks from `.git/hooks` to `.githooks/`. Record the old value (or "not set") and the hook files in `docs/shipinetics-setup.md`, with the command that restores it: `git config core.hooksPath <old value>`, or `git config --unset core.hooksPath`.
 3. Run `git config core.hooksPath .githooks`, and add that command to the setup section of `AGENTS.md` so fresh clones get it. If the project already uses husky, lefthook or pre-commit, keep both hooks in `.githooks/` and call them from that tool's pre-commit and commit-msg stages instead (the commit-msg hook takes the message file as its argument).
 4. Check on a scratch branch, then delete it:
    - Stage a file with a fixable lint error and commit without a trailer. The commit-msg hook should refuse.
    - Commit again with `Worksheet: setup-check` as the last line. The lint error should be fixed and the commit should succeed.
-   - Stage more than 400 changed lines and commit. The pre-commit hook should refuse and list the largest files.
    - Run `echo "refs/heads/x $(git rev-parse HEAD) refs/heads/x 0000000000000000000000000000000000000000" | .githooks/pre-push` by hand. It should run `bin/verify`, show each check, and end with "bin/verify passed".
 
 ## Phase 5: CI (automation)
@@ -332,4 +331,4 @@ In an autonomous session, do "Preview only", write the list and the diff in the 
    Never drop a value that the project filled in (a command, a vault, a target, a step). Text in a replaced section that the old template didn't have is the user's: ask if it is a real difference (it goes under "Where this project differs from Shipinetics", as in step 3) or if it can go.
 4. **Do the steps** that the way the user chose includes. A step that only the user can do (an install, a login, a GitHub setting) goes on the For you list. Agent work that waits for something goes to the task queue with its condition (Rules, "What only the user can do"). A protected file to change goes through `.shipinetics/pending/`, and a file to delete goes in `.shipinetics/pending/.delete`, so `shipinetics-config apply` does both.
 5. **Check.** Run the audit again and compare its table with the one in the setup log. Each row that got worse is a problem to fix or to report. Run the complete `shipinetics-verify`.
-6. **Record.** Set "Shipinetics version:" in the setup log to the new version, and add a dated line with what changed. Commit with `SHIPINETICS_ALLOW_NO_WORKSHEET=1`, each commit under 400 lines. Tell the user what changed and what is on the For you list.
+6. **Record.** Set "Shipinetics version:" in the setup log to the new version, and add a dated line with what changed. Commit with `SHIPINETICS_ALLOW_NO_WORKSHEET=1`. Tell the user what changed and what is on the For you list.

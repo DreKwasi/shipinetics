@@ -42,7 +42,7 @@ Git, CI or a shell runs these parts, so they work the same for every harness:
 | An instruction file that loads each session | `AGENTS.md` with the Shipinetics block (`skills/setup/templates/AGENTS.md`). `CLAUDE.md` imports it | The agent does not know the rules. |
 | Skills (SKILL.md folders) | `skills/*/SKILL.md` (22 skills) | The agent does not know the task loop or any procedure. |
 | Skill text that can find the plugin folder | 32 uses of `${CLAUDE_PLUGIN_ROOT}` and 4 uses of `${CLAUDE_SKILL_DIR}`, in 23 files under `skills/` and `agents/` | The paths to the templates, the plain-language guide and the scripts do not resolve. Antigravity has this gap today: `bin/shipinetics-antigravity` replaces the variable only in the generated agents. It does not replace it in the skills that it links. |
-| Subagents with their own context, tools and model | `agents/*.md`: test-writer, test-plan-reviewer, reviewer, security-reviewer, ui-reviewer and live-tester. The frontmatter sets `tools`, `model` (opus or sonnet) and `effort` | The task loop gets no independent tests or reviews. Antigravity drops `model` and `effort` today. |
+| Subagents with their own context, tools and model | `agents/*.md`: builder, executor, test-writer, test-plan-reviewer, reviewer, security-reviewer, ui-reviewer and live-tester. The frontmatter sets `tools`, `model` (`claude-opus-5-6` or `claude-sonnet-5-6`) and `effort` | The task loop gets no independent tests or reviews. Antigravity drops `model` and `effort` today. |
 | A hook before a shell command, that can deny the command with a reason | `scripts/guard-secrets.sh`, `scripts/guard-pr.sh`, `scripts/guard-installs.sh` | The secrets guard, the PR gate and the install gate become instructions only. |
 | A hook before a file edit, that can deny the edit | `scripts/guard-edits.sh` (test files, protected files) | Independent tests and protected files become instructions only. |
 | The hook knows which subagent made the call | `guard-edits.sh` lets only an agent type that ends in `test-writer` edit tests (`sy_hook_agent_type`, `scripts/lib.sh`) | The edit guard cannot tell test-writer from the main agent. So it blocks test-writer too, or it cannot enforce the rule. |
@@ -116,7 +116,7 @@ Source: `sy_hook_harness`, `sy_hook_tool`, `sy_hook_command`, `sy_hook_agent_typ
 
 `agents/*.md` names Claude models only:
 
-- `opus` for test-writer, reviewer, security-reviewer and ui-reviewer.
-- `sonnet` for test-plan-reviewer and live-tester.
+- `claude-opus-5-6` for builder, test-writer, reviewer, security-reviewer and ui-reviewer.
+- `claude-sonnet-5-6` for executor, test-plan-reviewer and live-tester.
 
 The plan-aware design replaces these names with model roles and a model catalog for each harness.
