@@ -17,3 +17,4 @@ The terms are in [GLOSSARY.md](../../GLOSSARY.md). Give new records the next num
 | [0005](0005-evidence-is-the-users-choice.md) | The user decides about evidence for each task |
 | [0006](0006-local-clone-on-every-harness.md) | One installer from a clone for each harness. Claude Code can also install from GitHub |
 | [0007](0007-models-by-role.md) | Subagents name a model role, not a model |
+| [0008](0008-hooks-run-in-python.md) | The tool hooks run in Python, behind bash launchers |
