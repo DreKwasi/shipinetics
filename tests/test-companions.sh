@@ -229,12 +229,19 @@ has "teams-and-plans AC3: and still shows the list" "$(jf systemMessage)" "4 Shi
 eq "teams-and-plans AC3: and writes nothing to stderr" "$ERR" ""
 
 # teams-and-plans AC4: when neither jq nor python3 runs, the notice warns, whatever the companions
-# nojq: the system commands, and this bash, but no jq and no python
-nojq="$scratch/nojq"; mkdir -p "$nojq"; ln -s "$BASH" "$nojq/bash"
+# nojq: a PATH with the system commands, and this bash, but no jq and no python. A system folder
+# without jq or python goes on it as it is. Only a folder that has one (/usr/bin on macOS and
+# Linux) is replaced by links to its other commands, because Git Bash on Windows can't make a link
+# that runs. A small script runs this bash, so that `env bash` finds it first.
+has_parser() { local f; for f in "$1"/jq "$1"/jq.exe "$1"/python*; do [ -e "$f" ] && return 0; done; return 1; }
+nojqdir="$scratch/nojq"; mkdir -p "$nojqdir"; nojq="$nojqdir"
+printf '#!/bin/sh\nexec "%s" "$@"\n' "$BASH" >"$nojqdir/bash"; chmod +x "$nojqdir/bash"
 for dir in /usr/bin /bin /usr/sbin /sbin; do
+  [ -d "$dir" ] || continue
+  if ! has_parser "$dir"; then nojq="$nojq:$dir"; continue; fi
   for f in "$dir"/*; do
-    case "${f##*/}" in jq|python*) continue ;; esac
-    [ -e "$nojq/${f##*/}" ] || ln -s "$f" "$nojq/${f##*/}"
+    case "${f##*/}" in jq|jq.exe|python*) continue ;; esac
+    [ -e "$nojqdir/${f##*/}" ] || ln -s "$f" "$nojqdir/${f##*/}"
   done
 done
 # without_compat <command...>: run a command (a test function too) with no python3 or jq functions
@@ -258,6 +265,7 @@ without_compat() {
   return "$rc"
 }
 for c in jq python3; do PATH="$nojq" without_compat command -v "$c" >/dev/null && bad "the scratch PATH has no $c" "found $c"; done
+eq "the scratch PATH runs bash, as a hook starts it, and cat" "$(PATH="$nojq" /usr/bin/env bash -c 'echo ok | cat' 2>&1)" ok
 # stubpy, stubjq: a python3 and a jq that exist but fail, like the macOS stub that only offers to
 # install tools
 stubpy="$scratch/stubpy"; mkdir -p "$stubpy"; printf '#!/bin/sh\nexit 1\n' >"$stubpy/python3"; chmod +x "$stubpy/python3"
