@@ -336,10 +336,14 @@ def instance_path(root, name):
 
 
 def port_open(port):
+    """True if something listens on the port on this machine. A connection that times out counts:
+    a server that is busy, or whose queue of new connections is full, still holds the port."""
     for host in ("127.0.0.1", "::1"):
         try:
             with socket.create_connection((host, port), timeout=0.5):
                 return True
+        except socket.timeout:
+            return True
         except OSError:
             continue
     return False

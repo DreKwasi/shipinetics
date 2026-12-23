@@ -79,18 +79,25 @@ has "and its log" "$out" "no such script"
 
 # A port in use: start refuses it, and doesn't start a copy on another port.
 port_file="$scratch/port"
+# The holder accepts each connection and closes it, as a server does.
 python3 - "$port_file" <<'PY' >/dev/null 2>&1 &
 import socket, sys, time
-s = socket.socket(); s.bind(("127.0.0.1", 0)); s.listen(1)
-open(sys.argv[1], "w").write(str(s.getsockname()[1])); time.sleep(30)
+s = socket.socket(); s.bind(("127.0.0.1", 0)); s.listen(16); s.settimeout(0.5)
+open(sys.argv[1], "w").write(str(s.getsockname()[1]))
+end = time.time() + 60
+while time.time() < end:
+    try:
+        s.accept()[0].close()
+    except OSError:
+        pass
 PY
 holder=$!
 port="$(pid_in "$port_file")"
 if [ -n "$port" ]; then
-  out="$(shipinetics-instance start held --port "$port" -- "$(cmd held)" 2>&1)"; rc=$?
+  out="$(shipinetics-instance start held --port "$port" --wait 2 -- "$(cmd held)" 2>&1)"; rc=$?
   eq "start refuses a port that is in use" "$rc" "1"
   has "and says not to start a second one" "$out" "Don't start a second one"
-  out="$(shipinetics-instance start held --ready "http://localhost:$port/x" -- "$(cmd held)" 2>&1)"; rc=$?
+  out="$(shipinetics-instance start held --ready "http://localhost:$port/x" --wait 2 -- "$(cmd held)" 2>&1)"; rc=$?
   eq "start finds the port in a --ready URL" "$rc" "1"
   [ -e "$scratch/held-child.pid" ] && bad "nothing starts on a used port" "held ran" || ok "nothing starts on a used port"
 else

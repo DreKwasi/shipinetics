@@ -280,11 +280,13 @@ no_parser_case() {
   if [ "$5" = agy ]; then
     PATH="$pre$nojq:$clibin" without_compat agy_notice
     eq "$label: exit 0" "$RC" 0
+    [ "$RC" = 0 ] || printf '        stderr: %s\n' "$ERR"
     has "$label: the person's message warns" "$(jpath injectSteps 0 systemMessage metadata user_markdown)" "$noparser_warn"
     has "$label: the model's context warns" "$(jpath injectSteps 0 systemMessage systemMessage)" "$noparser_warn"
   else
     PATH="$pre$nojq:$clibin" without_compat notice
     eq "$label: exit 0" "$RC" 0
+    [ "$RC" = 0 ] || printf '        stderr: %s\n' "$ERR"
     has "$label: systemMessage warns" "$(jpath systemMessage)" "$noparser_warn"
     has "$label: additionalContext warns" "$(jpath hookSpecificOutput additionalContext)" "$noparser_warn"
   fi
