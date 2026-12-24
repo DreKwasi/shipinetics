@@ -7,7 +7,7 @@
 `docs/verification/README.md` has the full recipe (launch, doctor, drive, cleanup) and a file per feature with every entry point a user has (shipinetics:verification-map).
 
 - Install: `{{INSTALL_CMD}}`
-- Start: `bin/with-secrets {{START_CMD}}` (serves on {{URL}})
+- Start: `bin/with-secrets {{START_CMD}}` (serves on {{URL}}). Agents start it with `shipinetics-instance start app --ready {{URL}} -- bin/with-secrets {{START_CMD}}`, reuse it when it already runs, and stop it with `shipinetics-instance stop app`
 - Seed data: `{{SEED_CMD}}`
 - Test login: {{TEST_LOGIN: e.g. "the seed script creates test@example.com; its password is in Secret Manager as test-user-password and bin/with-secrets injects it". Never real credentials.}}
 - Logs: {{WHERE_LOGS_GO}}
@@ -69,12 +69,12 @@ Every doc in `docs/systems/` starts with a 7-line header (title, summary, owns, 
 
 1. Start or resume a worksheet: `worksheet new <slug>` or `worksheet use <name>`. Keep it current as you go. Another agent should be able to finish your task from it alone.
 2. For tasks S and up, offer the user two or three routes for the task before you start. Name the companion skills that each route uses (for example `grilling`, `research`, `prototype`), and recommend one. Details: shipinetics:workflow, "Choose a route".
-3. Commit each working step as you go, not one big commit at the end. Every commit carries a trailer line, `Worksheet: <worksheet-name>`, and changes at most 400 lines. The git hooks refuse commits that break either rule.
+3. Commit each working step as you go, not one big commit at the end. Every commit carries a trailer line, `Worksheet: <worksheet-name>`. The git hooks refuse a commit without it.
 4. At the end: tag with `worksheet tag`, and append an entry to `docs/agent-feedback.md` about what slowed you down.
 
 ### Review
 
-Get a review at each checkpoint: research, plan, implementation and wrap-up (shipinetics:review). Use the `shipinetics:reviewer` subagent (Opus, high effort), which works in its own context. Respond to every finding in the worksheet.
+Get a review at each checkpoint: research, plan, implementation and wrap-up (shipinetics:review). Use the `shipinetics:reviewer` subagent (Opus 5.6, high effort), which works in its own context. Respond to every finding in the worksheet.
 
 ### Secrets stay unseen
 

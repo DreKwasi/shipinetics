@@ -32,7 +32,7 @@ Run test-writer in the foreground and wait for its report before you run verify 
 
 **An app that has few tests** gets them in batches, riskiest features first, through `/shipinetics:test-backfill`: criteria from what users see, one approval round for each batch, then one test-writer for each feature in `backfill` mode. Don't try to cover the whole app in one task.
 
-Test-writer runs on Opus at medium effort (its frontmatter). Don't pass a model or an effort when you spawn it. Its independence comes from its fresh context and the spec, not from a different model. Test-plan-reviewer runs on Sonnet at high effort (its frontmatter). Don't pass a model or an effort. It judges a short table against the spec, so it doesn't need Opus.
+Test-writer runs on Opus 5.6 at medium effort (its frontmatter). Don't pass a model or an effort when you spawn it. Its independence comes from its fresh context and the spec, not from a different model. Test-plan-reviewer runs on Sonnet 5.6 at high effort (its frontmatter). Don't pass a model or an effort. It judges a short table against the spec, so it doesn't need Opus.
 
 ## What to give test-writer
 
@@ -97,7 +97,7 @@ When a project starts with failing tests nobody can fix yet, the gate would bloc
 
 1. Have the test runner write a JUnit XML report (`vitest --reporter=junit`, `jest-junit`, `pytest --junitxml`, `go-junit-report`, `cargo nextest`, Playwright's junit reporter).
 2. A human records today's failures: `known-failing init <report.xml>` writes `.shipinetics/known-failing`, one test ID per line. The list is protected. Agents propose changes through `.shipinetics/pending/` like any protected file.
-3. In `bin/verify`, run the suite without letting its exit code decide, then gate on the report: `known-failing check <report.xml>`. It fails on any failure that isn't listed, and fails on an empty or missing report, so a crashed runner can't pass.
+3. In `bin/verify`, run the suite without letting its exit code decide, then gate on the report: `known-failing check <report.xml>`. It fails on any failure that isn't listed, and on an empty or missing report. Write the report to a new path on each run (a folder from `mktemp -d`). `check` can't tell this run's report from one that an earlier run left at the same path. So with a fixed path, a runner that didn't start (the secrets didn't load, say) passes on the old report. The `bin/verify` template has an example.
 4. Shrinking the list is real work: each entry is a queue task. When `check` says a listed test passes now, propose removing it. Never add a new failure to the list to get a pass. That's a human's decision, and the reviewers flag any change to the list.
 
 In CI, where the plugin isn't installed, copy `known-failing` from the plugin's `bin/` into the project's `bin/`. It runs on its own.

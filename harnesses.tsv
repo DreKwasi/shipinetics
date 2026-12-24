@@ -2,7 +2,8 @@
 # Columns (tab-separated): harness, check, today, planned, note
 #   check:   secrets (secrets guard), edits (edit guard), pr (PR gate), installs (install gate),
 #            verify (quick verify after a commit), compact (docs before /compact), notice
-#            (session-start notice), worktrees (worktree notice), shims (short commands), usage (token log)
+#            (session-start notice), worktrees (worktree notice), shims (short commands), usage (token log),
+#            instances (stop the app instances and verify runs of a session)
 #   today:   enforced (a guard or gate refuses the action), works (a check that only informs runs),
 #            instruction (the skills say it, nothing stops the agent), partial, or not-yet (no adapter
 #            for this harness yet)
@@ -18,6 +19,7 @@ claude	notice	works	works
 claude	worktrees	works	works	
 claude	shims	works	works	
 claude	usage	works	works	
+claude	instances	works	works	Stops the app instances and verify runs of a session when it ends
 antigravity	secrets	enforced	enforced	
 antigravity	edits	enforced	enforced	
 antigravity	pr	enforced	enforced	
@@ -28,6 +30,7 @@ antigravity	notice	works	works
 antigravity	worktrees	works	works	
 antigravity	shims	works	works	
 antigravity	usage	works	works	
+antigravity	instances	partial	partial	No session-end hook is known; the agent runs shipinetics-instance stop --mine. The session-start notice works
 codex	secrets	not-yet	enforced	Same hook format as Claude Code
 codex	edits	not-yet	enforced	File paths come from the apply_patch text
 codex	pr	not-yet	enforced	The default sandbox blocks network, so gh needs your approval
@@ -38,6 +41,7 @@ codex	notice	not-yet	works
 codex	worktrees	not-yet	works	
 codex	shims	not-yet	works	
 codex	usage	not-yet	partial	Transcripts are not a stable format; the session-end hook gets 3 seconds
+codex	instances	not-yet	works	The session-end hook gets 3 seconds, so the stop runs in the background
 copilot	secrets	not-yet	partial	A hook that times out lets the action run
 copilot	edits	not-yet	partial	The agent type of a plugin agent is unverified
 copilot	pr	not-yet	partial	A hook that times out lets the action run
@@ -48,6 +52,7 @@ copilot	notice	not-yet	works
 copilot	worktrees	not-yet	works	
 copilot	shims	not-yet	works	
 copilot	usage	not-yet	partial	The events.jsonl format is not documented
+copilot	instances	not-yet	partial	A session-end event is unverified
 opencode	secrets	not-yet	enforced	Through a TypeScript plugin that runs the guard scripts (unverified)
 opencode	edits	not-yet	enforced	The multi-file patch tool needs parsing
 opencode	pr	not-yet	enforced	
@@ -58,3 +63,4 @@ opencode	notice	not-yet	works
 opencode	worktrees	not-yet	works	
 opencode	shims	not-yet	works	
 opencode	usage	not-yet	works	Tokens and cost are in its SQLite database
+opencode	instances	not-yet	partial	A session-end event is unverified

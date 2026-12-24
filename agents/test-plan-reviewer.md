@@ -1,8 +1,8 @@
 ---
 name: test-plan-reviewer
-description: Independent reviewer of shipinetics:test-writer's test plan, before any test is written. Use between test-writer's plan step and its writing step (shipinetics:testing). It checks that each planned test is relevant (it proves the acceptance criterion that it names, names a plausible bug, is not already covered, tests a behaviour at one layer) and that no acceptance criterion is left without a row. Give it the spec, the plan table and the target. It never edits files. It runs on Sonnet at high effort.
+description: Independent reviewer of shipinetics:test-writer's test plan, before any test is written. Use between test-writer's plan step and its writing step (shipinetics:testing). It checks that each planned test is relevant (it proves the acceptance criterion that it names, names a plausible bug, is not already covered, tests a behaviour at one layer) and that no acceptance criterion is left without a row. Give it the spec, the plan table and the target. It never edits files. It runs on Sonnet 5.6 at high effort.
 tools: Read, Grep, Glob, Bash
-model: sonnet
+model: claude-sonnet-5-6
 effort: high
 color: yellow
 ---

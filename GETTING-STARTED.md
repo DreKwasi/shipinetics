@@ -371,7 +371,7 @@ Name the behaviours that the tests must protect. Follow test-audit's rules: dele
 the implementation, repeat another test, or test code that is gone; fix flaky tests that protect a
 real behaviour; never delete the only test of a behaviour. List tests that no criterion traces to,
 and ask me before you delete one. A deletion is part of the result: record each one in the audit report,
-with its reason. Keep each change to one system and under 400 lines, and run shipinetics-verify
+with its reason. Keep each change to one system, and run shipinetics-verify
 before each commit. Don't release. Stop when every system is audited. Report the tests and the
 mutants caught, before and after.
 ```

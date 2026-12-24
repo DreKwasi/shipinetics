@@ -47,7 +47,7 @@ Read [README.md](README.md) first, especially the sections "Instructions and enf
 | Part | Where | What it is |
 |---|---|---|
 | Skills | `skills/<name>/SKILL.md` | Instructions that the agent follows: the task loop, specs, tests, reviews, evidence and setup |
-| Agents | `agents/*.md` | Subagents with their own context: test-writer, the reviewers and the live tester |
+| Agents | `agents/*.md` | Subagents with their own context: builder, executor, test-writer, the reviewers and the live tester |
 | Hooks | `hooks/hooks.json` (Claude Code), `hooks.json` (Antigravity), `scripts/*.sh` | Code that enforces some rules: the edit guard, the secrets guard, the PR gate, the install gate, and notices |
 | Shared code | `scripts/lib.sh` | Config, paths, the code fingerprint, and the hook input and reply formats of each harness |
 | Tools | `bin/*` | Commands for agents and people: `shipinetics` (the installer for each harness), `shipinetics-verify`, `shipinetics-config`, `evidence`, `worksheet` and others |

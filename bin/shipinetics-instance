@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# shipinetics-instance: start, list and stop the app instances that agents run (dev servers,
+# workers, emulators). Each instance runs in its own process group, so stop ends every process
+# in it: npm and the node server that it started, and their children. Stopping only the PID of
+# npm leaves the node server running, and the next start takes another port.
+#
+# Usage:
+#   shipinetics-instance start <name> [--port P] [--ready URL] [--wait S] [--restart] -- <command...>
+#                     start the command in this checkout. If <name> already runs, say so and
+#                     start nothing (reuse it). With --port, refuse when another process already
+#                     listens on that port. With --ready (or --port), wait until the URL answers
+#                     (default 120 s), and stop the instance if it doesn't
+#   shipinetics-instance list [--everywhere]
+#                     the instances in this checkout (or in every checkout), and who started them
+#   shipinetics-instance stop <name>    stop one instance and every process in it
+#   shipinetics-instance stop --mine    stop the instances that this session started
+#   shipinetics-instance stop --all     stop every instance in this checkout
+#   shipinetics-instance stop --everywhere
+#                     stop every instance that Shipinetics started on this machine
+#
+# The output of an instance goes to a log in ${XDG_STATE_HOME:-~/.local/state}/shipinetics/procs/,
+# never into the repo. In Claude Code, the session-end hook stops the instances that the session
+# started. Switch that off with "hooks_off = instances".
+# Exit codes: 0 success, 1 failure, 2 bad usage or no python3.
+
+set -uo pipefail
+# shellcheck source=../scripts/compat.sh
+compat="$(cd "$(dirname "$0")/.." && pwd)/scripts/compat.sh"; [ -f "$compat" ] && . "$compat"
+case "${1:-}" in -h|--help|"") sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;; esac
+here="$(cd "$(dirname "$0")/.." && pwd)"
+command -v python3 >/dev/null 2>&1 || { echo "shipinetics-instance: python3 is required" >&2; exit 2; }
+python3 -I "$here/scripts/procs.py" instance "$@"

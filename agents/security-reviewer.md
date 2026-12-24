@@ -2,7 +2,7 @@
 name: security-reviewer
 description: Read-only security reviewer with its own context. Uses Cloudflare's security-audit skill in guidance mode for a focused review of a diff, plus the shipinetics security persona. Use at implementation review when a change touches auth, input handling, file or network access, secrets, permissions, dependencies or anything exposed to untrusted users. Give it the base ref and what the change does. It never edits files.
 tools: Read, Grep, Glob, Bash, Skill
-model: opus
+model: claude-opus-5-6
 effort: medium
 color: orange
 ---

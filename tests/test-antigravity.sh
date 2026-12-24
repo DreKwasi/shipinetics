@@ -156,7 +156,7 @@ has "shipinetics-antigravity --help prints usage" "$out" "shipinetics-antigravit
 target="$gdir/plugins/shipinetics"
 out="$(shipinetics-antigravity install --target "$target" 2>&1)"; rc=$?
 eq "shipinetics-antigravity install exits 0" "$rc" 0
-has "install reports generated agents" "$out" "Generated 6 Antigravity agent(s)"
+has "install reports generated agents" "$out" "Generated 8 Antigravity agent(s)"
 eq "multi-harness-installer AC1, AC8: install writes skills as generated copies, not a link to the repo" "$([ -d "$target/skills" ] && [ ! -L "$target/skills" ] && [ -f "$target/skills/workflow/SKILL.md" ] && echo copies)" "copies"
 if [ -L "$target/hooks.json" ] || ! on_windows; then
   eq "multi-harness-installer AC8: install symlinks hooks.json to repo" "$(readlink "$target/hooks.json")" "$SY/hooks.json"
@@ -172,7 +172,7 @@ rev="$(cat "$target/agents/reviewer.md")"
 has "generated reviewer sets subagent: true" "$rev" "subagent: true"
 has "generated reviewer sets mainAgent: false" "$rev" "mainAgent: false"
 has "generated reviewer maps tools to YAML list" "$rev" "tools: [read_file, run_command, manage_task, search_web]"
-hasnt "generated reviewer drops Claude model field" "$rev" "model: opus"
+hasnt "generated reviewer drops Claude model field" "$rev" "model:"
 hasnt "generated reviewer resolves CLAUDE_PLUGIN_ROOT" "$rev" '${CLAUDE_PLUGIN_ROOT}'
 
 tw="$(cat "$target/agents/test-writer.md")"
@@ -230,7 +230,7 @@ fi
 
 out="$(shipinetics-antigravity status --target "$target" 2>&1)"; rc=$?
 eq "status exits 0 when installed, agents native, PATH set and skills linked" "$rc" 0
-has "status reports 6/6 native agents" "$out" "Agents: 6/6 Antigravity-native"
+has "status reports 8/8 native agents" "$out" "Agents: 8/8 Antigravity-native"
 [ -z "$copied" ] || has "multi-harness-installer AC13: status says the plugin is installed as copies of the repo" "$out" "installed as copies of $SY"
 
 # ---- shipinetics-usage reads Antigravity transcripts (backfill, report, session, Stop hook)

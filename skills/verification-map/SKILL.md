@@ -20,12 +20,12 @@ Argument: `$ARGUMENTS`. `create` builds the map. `maintain` checks the whole map
 
 | Section | What it says |
 |---|---|
-| **Launch** | Commands to go from an empty data directory to a *usable* app: install, migrations, seed data, start (through the project's secrets runner if it needs secrets), and the readiness check. Readiness means a real request succeeds, not that a port is open: a health check can pass while init scripts still run |
+| **Launch** | Commands to go from an empty data directory to a *usable* app: install, migrations, seed data, start (through the project's secrets runner if it needs secrets), and the readiness check. Start each process that keeps running (a server, a worker, an emulator) with `shipinetics-instance start <name> --port <port> -- <command>`, so it runs in its own process group and its stop ends every child process. Readiness means a real request succeeds, not that a port is open: a health check can pass while init scripts still run |
 | **Doctor** | One read-only check that this instance is worth driving: the process is up, it's running this checkout's code (build version or commit), the port belongs to it, and the test login works. Run it before driving and after any surprise |
 | **Isolation** | Whether two instances can run side by side (ports, data directories, queues), and how. The live tester re-checks the app while the author's instance may still be running |
 | **Drive** | The harness: Playwright for web, a PTY or plain commands for CLIs, HTTP for APIs, the simulator for mobile. Use stable handles: roles, labels, `data-testid`, not CSS paths |
 | **Evidence** | What proof looks like here (see the standards below), and where it goes: `docs/evidence/<worksheet>/` for a task, `$TMPDIR` for the live tester's re-check |
-| **Cleanup** | Stop only what you started, by the PID you recorded, never by process name. Never delete evidence. Leave the data directory as you found it, or say where you left it |
+| **Cleanup** | Stop only what you started, with `shipinetics-instance stop <name>`: it stops the instance's whole process group. Never stop by process name, and never by the PID of `npm` or another launcher: that leaves its node server running. Never delete evidence. Leave the data directory as you found it, or say where you left it |
 | **Feature index** | A table: feature ID, name, entry points, file, last verified (date and commit) |
 
 `docs/verification/features/<id>.md`, one per feature, with exactly these sections:
@@ -68,7 +68,7 @@ Write these rules into the README's Launch, Doctor, Isolation and Cleanup sectio
 1. **Interview the repo, not the user.** Check `shipinetics-config get launch` first: with `user`, write the map for user-run servers (above). Find how the app starts, seeds, logs in and logs, from `AGENTS.md`, `package.json` or the stack's equivalent, the e2e config, CI and the dev scripts. Ask the user only for what you can't find. If the checkout doesn't build or start, fix that first or report it.
 2. **Write the README sections** above with the real commands. Prefer existing harnesses (the e2e setup, a seed script) over new ones. If a step needs a helper script, make it a `bin/` script (shipinetics:workflow, step 9), not a paragraph of commands.
 3. **Write the first feature files.** For each one, actually drive every entry point while you write it, and put the selectors you used in the file.
-4. **Prove it end to end** before handing off: launch from empty data (with `launch = user`, ask the user to start it), run the doctor, drive one feature through every entry point, capture its proof, clean up, then confirm the evidence survived cleanup and nothing you started is still running. If you proved it in a stand-in environment, list which launch steps are still unproven.
+4. **Prove it end to end** before handing off: launch from empty data (with `launch = user`, ask the user to start it), run the doctor, drive one feature through every entry point, capture its proof, clean up, then confirm the evidence survived cleanup and nothing you started is still running (`shipinetics-instance list`). If you proved it in a stand-in environment, list which launch steps are still unproven.
 5. **Point to it.** In `AGENTS.md`, make the "Run the app" section point at `docs/verification/README.md`. If the harness supports project skills, add a short `.claude/skills/drive-app/SKILL.md` whose description says it launches and drives this app, and whose body points at the README. Claude Code's built-in `run` skill looks for a project skill like that.
 6. Commit it with the setup or task it belongs to.
 

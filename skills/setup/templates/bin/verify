@@ -34,10 +34,14 @@ changed() {
   fi
 }
 
-# parallel <step function> ...: run steps at once, print each one's output, fail if any did
+# parallel <step function> ...: run steps at once, print each one's output, fail if any did.
+# If verify is stopped (Ctrl-C, a timeout), it stops its process group: the steps, and the test
+# runners, workers and browsers that they started. Otherwise they keep running.
 parallel() {
   local tmp fn n names=() pids=() i=0 rc=0
   tmp="$(mktemp -d "${TMPDIR:-/tmp}/verify.XXXXXX")"
+  # shellcheck disable=SC2064  # expand $tmp now
+  trap "trap - INT TERM HUP; rm -rf $(printf '%q' "$tmp"); kill -TERM 0 2>/dev/null; exit 130" INT TERM HUP
   for fn in "$@"; do
     n="${fn#check_}"; names+=("${n//_/ }")
     ( "$fn" ) >"$tmp/$i.log" 2>&1 &
@@ -51,6 +55,7 @@ parallel() {
       printf '\n==> %s: FAILED\n' "${names[$i]}"; cat "$tmp/$i.log"; rc=1
     fi
   done
+  trap - INT TERM HUP
   rm -rf "$tmp"
   return "$rc"
 }
@@ -82,10 +87,20 @@ check_unit_tests() { {{UNIT_TEST_CMD}}; }
 # Gate the test suite on its JUnit report, not on its exit code (see the testing skill). Then
 # --rerun runs the failures once more: a test that passes then is named flaky and logged, and the
 # check still fails. A suite with known failures (.shipinetics/known-failing) gates on new failures
-# only. Example:
-#   npx vitest run --reporter=junit --outputFile=.shipinetics/.cache/junit.xml >/dev/null || true
-#   known-failing check --rerun 'npx vitest run --reporter=junit --outputFile={junit} >/dev/null' \
-#     .shipinetics/.cache/junit.xml
+# only. Write the report to a new folder on each run. A report that an earlier run left at a fixed
+# path passes a run whose tests never started (for example, the secrets didn't load). Example:
+#   check_unit_tests() {
+#     local dir; dir="$(mktemp -d "${TMPDIR:-/tmp}/verify-unit.XXXXXX")" || return 1
+#     # The trap runs after the function returns, when the local $dir is unset, so expand the path
+#     # now. It removes the folder because parallel and step run each step in its own subshell.
+#     # shellcheck disable=SC2064
+#     trap "rm -rf $(printf '%q' "$dir")" EXIT
+#     npx vitest run --reporter=junit --outputFile="$dir/junit.xml" >/dev/null || true
+#     # check also fails on a missing or empty report. This line only says why more clearly.
+#     [ -s "$dir/junit.xml" ] || { echo "no JUnit report: the tests didn't start or didn't finish" >&2; return 1; }
+#     known-failing check --rerun 'npx vitest run --reporter=junit --outputFile={junit} >/dev/null' \
+#       "$dir/junit.xml"
+#   }
 check_build() { {{BUILD_CMD}}; }
 check_e2e_smoke() { {{E2E_SMOKE_CMD}}; }
 # Full tier

@@ -1,6 +1,6 @@
 # Subagents name a model role, not a model
 
-Status: accepted, not built yet. Today `agents/*.md` still name Claude models (`opus`, `sonnet`).
+Status: accepted, not built yet. Today `agents/*.md` still name Claude models (`claude-opus-5-6`, `claude-sonnet-5-6`).
 
 Each subagent asks for a model role: deep review, build or quick checks. For each harness, a model catalog lists the models that can fill each role. The person picks a model for each role, or Shipinetics picks one from their plan.
 

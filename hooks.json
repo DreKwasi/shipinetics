@@ -15,6 +15,11 @@
         "type": "command",
         "command": "./scripts/worktree-notice.sh",
         "timeout": 10
+      },
+      {
+        "type": "command",
+        "command": "./scripts/instances.sh",
+        "timeout": 10
       }
     ],
     "PreToolUse": [

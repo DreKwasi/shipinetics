@@ -557,9 +557,10 @@ claude_uninstall() {
 # all_steps: remove (or, with dry=1, list) everything that Shipinetics wrote on this machine.
 # Each harness step runs in a subshell, so a refusal in one doesn't stop the others.
 all_steps() {
-  local rc=0 d cache data cfg shim_dir
+  local rc=0 d cache data state cfg shim_dir
   cache="${XDG_CACHE_HOME:-$HOME/.cache}/shipinetics"
   data="${XDG_DATA_HOME:-$HOME/.local/share}/shipinetics"
+  state="${XDG_STATE_HOME:-$HOME/.local/state}/shipinetics"
   cfg="${XDG_CONFIG_HOME:-$HOME/.config}/shipinetics"
   shim_dir="${SHIPINETICS_SHIM_DIR:-$HOME/.local/bin}"
   echo "== Antigravity"
@@ -567,8 +568,13 @@ all_steps() {
   echo "== Short commands (shipinetics-shims)"
   if [ "$dry" = 1 ]; then "$here/bin/shipinetics-shims" remove --dry-run || rc=1
   else "$here/bin/shipinetics-shims" remove || { echo "The short commands step failed (see above). The other steps go on." >&2; rc=1; }; fi
-  echo "== Cache and data (the usage log)"
-  for d in "$cache" "$HOME/Library/Caches/shipinetics" "$data"; do
+  echo "== Cache, data (the usage log) and state (app instances)"
+  # Stop the app instances first: without their records, nothing could find them to stop them.
+  if [ -d "$state/procs" ] && command -v python3 >/dev/null 2>&1; then
+    if [ "$dry" = 1 ]; then python3 -I "$here/scripts/procs.py" instance list --everywhere | sed 's/^/Would stop: /'
+    else python3 -I "$here/scripts/procs.py" instance stop --everywhere || rc=1; fi
+  fi
+  for d in "$cache" "$HOME/Library/Caches/shipinetics" "$data" "$state"; do
     [ -e "$d" ] || [ -L "$d" ] || continue
     case "$d" in */shipinetics) ;; *) continue ;; esac
     if [ "$dry" = 1 ]; then echo "Would remove $d"
@@ -623,7 +629,7 @@ check_label() {
     secrets) echo "secrets guard" ;; edits) echo "edit guard" ;; pr) echo "PR gate" ;;
     installs) echo "install gate" ;; verify) echo "quick verify after a commit" ;; compact) echo "docs before /compact" ;;
     notice) echo "session notice" ;; usage) echo "usage log" ;; worktrees) echo "worktree notice" ;;
-    shims) echo "short commands" ;; *) echo "$1" ;;
+    shims) echo "short commands" ;; instances) echo "stop a session's processes" ;; *) echo "$1" ;;
   esac
 }
 

@@ -144,7 +144,7 @@ These rules are enforced:
 | `gh pr create` and `gh pr ready` work only with a complete verify pass on this exact code. A branch that changes only docs and Markdown needs nothing | The PR gate (`scripts/guard-pr.sh`) | Set-up projects | `SHIPINETICS_SKIP_VERIFY=1` or its old name `SHIPINETICS_ALLOW_NO_EVIDENCE=1`. Either one turns off the gate for a session |
 | You approve each `npx skills add`, `update` or `check`, `claude plugin install` or `update`, `claude plugin marketplace add` or `update`, `claude mcp add`, `shipinetics-update merge` and `shipinetics install`. A plain `shipinetics install … --dry-run` on its own changes nothing, so the gate lets it through | The install gate (`scripts/guard-installs.sh`) | Every project | `SHIPINETICS_ALLOW_INSTALLS=1` for a session |
 | A push runs `bin/verify` and stops if it fails. The hook shows each check and the time that it took. It also says when uncommitted changes are in the checks | The git `pre-push` hook | Projects with `.githooks/` from setup | `git push --no-verify` |
-| A commit changes 400 lines or fewer, and its lint problems are fixed. Lockfiles, worksheets, evidence and binary files don't count. Merges, cherry-picks and reverts skip the size limit | The git `pre-commit` hook | The same | `SHIPINETICS_ALLOW_BIG_COMMIT=1` for one commit |
+| A commit's lint problems are fixed | The git `pre-commit` hook | The same | `git commit --no-verify` |
 | Each commit names its worksheet in a `Worksheet:` trailer | The git `commit-msg` hook | The same | `SHIPINETICS_ALLOW_NO_WORKSHEET=1` for one commit |
 | The agent can't run `git push --force`, `git push -f`, `git reset --hard`, `gh pr merge`, `npm publish` or `gcloud secrets versions access`, or read `~/.config/gcloud`, `~/.aws` or `~/.ssh`. The rules match only these command forms. For example, they don't cover `git push origin main --force` | Deny rules in `.claude/settings.json` | Projects that use the settings template | Edit the settings |
 | A PR passes `bin/verify --full`. CI blocks the merge only if branch protection requires this job | CI (`.github/workflows/verify.yml`) | Projects that use the CI template | Branch protection settings |
@@ -184,6 +184,7 @@ Five more hooks only inform you:
   A missing optional companion (tasteskill, Strix) shows only beside a missing recommended one. In a harness with generated copies, the notice also says when the copies are older than the clone.
 - **The worktree notice.** When a new session starts in a git worktree where Shipinetics can't find the project's settings, this hook says why and what to do. "Git worktrees" below has the cases.
 - **The usage log.** When a session ends, this hook records the tokens that the session used.
+- **The processes of a session.** When a session ends, this hook stops the app instances that the session started with `shipinetics-instance`, and any verify run that it left. Each one runs in its own process group, so the hook stops every process in it: npm and its node server, a test runner and its workers, a browser. When a session starts, the hook tells you about instances that another session started in this checkout, and stops nothing. Each verify run also stops, when it ends, the processes that the checks left running. The quick verify after a commit stops after 170 seconds, with every process that it started. Turn the hook off with `instances` in `hooks_off`.
 
 This diagram shows when Claude Code runs each Shipinetics hook in a session. Source: [hooks/hooks.json](hooks/hooks.json). Antigravity runs the same guards and notices from the root `hooks.json`. It has no quick verify after a commit and no `/compact` hook, and it records the usage at Stop.
 
@@ -219,7 +220,7 @@ sequenceDiagram
   CC->>Hooks: runs usage-record.sh
 ```
 
-To turn off a hook, put its name in `hooks_off`: `edits`, `secrets`, `pr`, `installs`, `shims`, `worktrees`, `verify`, `compact`, `notice` or `usage`. `companions`, the old name of `notice`, still works. Put `hooks_off` in a project's `.shipinetics/config`, or in `~/.config/shipinetics/config` for all projects. A project's `hooks_off` replaces yours. `SHIPINETICS_HOOKS_OFF="secrets installs"` does the same for one session.
+To turn off a hook, put its name in `hooks_off`: `edits`, `secrets`, `pr`, `installs`, `shims`, `worktrees`, `verify`, `compact`, `notice`, `usage` or `instances`. `companions`, the old name of `notice`, still works. Put `hooks_off` in a project's `.shipinetics/config`, or in `~/.config/shipinetics/config` for all projects. A project's `hooks_off` replaces yours. `SHIPINETICS_HOOKS_OFF="secrets installs"` does the same for one session.
 
 The guards see the text of each command, and the paths in Claude's file tools. They don't see what a script does when it runs. So an agent can evade a guard with a script that it writes. The guards make that a deliberate act, and the reviewers look for it. "Known limits" lists the gaps.
 
@@ -231,7 +232,7 @@ The guards see the text of each command, and the paths in Claude's file tools. T
 
 - the install in each harness (Claude Code and Antigravity),
 - the short commands that `shipinetics-shims` wrote,
-- `~/.cache/shipinetics/` (on macOS also `~/Library/Caches/shipinetics/`) and `~/.local/share/shipinetics/`, which holds the usage log.
+- `~/.cache/shipinetics/` (on macOS also `~/Library/Caches/shipinetics/`), `~/.local/share/shipinetics/`, which holds the usage log, and `~/.local/state/shipinetics/`, which holds the records of app instances. It stops the app instances that still run before it removes their records.
 
 It doesn't remove `~/.config/shipinetics/` or the line in your shell profile that adds Shipinetics to the PATH, because you wrote them. It lists them, so that you can remove them yourself.
 
@@ -365,12 +366,14 @@ Each agent works in its own context. The skills start them.
 
 | Agent | Model and effort | Job | Can it edit files? |
 |---|---|---|---|
-| `reviewer` | Opus, high | The main review at each checkpoint, and the merge-risk grade. Without the `merge-risk` skill, it grades the PR by the same five areas itself | No |
-| `security-reviewer` | Opus, medium | Reviews a change that touches security, with Cloudflare's `security-audit` skill | No |
-| `ui-reviewer` | Opus, medium | Compares a UI change with `DESIGN.md`, then runs Impeccable's critique and audit on screenshots | No |
-| `test-writer` | Opus, medium | Writes, changes and deletes tests. The only agent that can edit test files | Test files only |
-| `test-plan-reviewer` | Sonnet, high | Checks test-writer's plan against the spec before any test is written | No |
-| `live-tester` | Sonnet, medium | Uses the change in the real app itself, and reports PASS, ISSUES or BLOCKED | No |
+| `builder` | Opus 5.6, high | Builds the steps of a task that need design or judgment, and commits each one. It returns the steps that are then fully set, for `executor` | Source files, not test files |
+| `executor` | Sonnet 5.6, high | Carries out the steps that the plan or `builder` set completely, and commits each one. It stops and asks when a step needs a decision | Source files, not test files |
+| `reviewer` | Opus 5.6, high | The main review at each checkpoint, and the merge-risk grade. Without the `merge-risk` skill, it grades the PR by the same five areas itself | No |
+| `security-reviewer` | Opus 5.6, medium | Reviews a change that touches security, with Cloudflare's `security-audit` skill | No |
+| `ui-reviewer` | Opus 5.6, medium | Compares a UI change with `DESIGN.md`, then runs Impeccable's critique and audit on screenshots | No |
+| `test-writer` | Opus 5.6, medium | Writes, changes and deletes tests. The only agent that can edit test files | Test files only |
+| `test-plan-reviewer` | Sonnet 5.6, high | Checks test-writer's plan against the spec before any test is written | No |
+| `live-tester` | Sonnet 5.6, medium | Uses the change in the real app itself, and reports PASS, ISSUES or BLOCKED | No |
 
 The reviewers' tool lists have no Edit or Write, and Claude Code enforces that. They have Bash, so that they can run `git diff` and the tests. Bash can also write files, and only their instructions stop that.
 
@@ -395,6 +398,7 @@ These tools are in the plugin's `bin/`. Run each of them with `--help` for the d
 | `shipinetics-companions` | Shows each companion as installed, missing or declined. `install` prints the install commands, and runs nothing |
 | `shipinetics-update` | Says how this machine gets Shipinetics and what to do to update. For a fork or clone: `check` shows the latest release, the conflicts and the notes, and `merge` merges a release and runs the tests. `steps <version>` lists the steps for each project since that version |
 | `shipinetics-shims` | `install`, `status` and `remove`: short commands for the `shipinetics-*` tools in your own terminal, in `~/.local/bin`. The session-start hook runs `auto` to keep them current. It never changes a file that it didn't write |
+| `shipinetics-instance` | Starts an app instance (a dev server, a worker) in its own process group, and stops it with every process in it. `start <name> -- <command>` reuses an instance that already runs. `list` shows who started each one. `stop --mine` stops this session's instances, and `stop --everywhere` stops every instance on the machine |
 | `shipinetics-usage` | Shows the tokens that each session used, from Claude Code and Antigravity transcripts. `html` makes a page with charts |
 
 ## When the checks run
@@ -404,7 +408,7 @@ Each check runs at the first moment that its result is useful. Shipinetics drops
 | When | What runs | What it blocks |
 |---|---|---|
 | The start of a task | `shipinetics-verify`, once, to see the starting state | Nothing. A failure goes in the worksheet |
-| A commit | The size limit and lint with fixes on the staged files (`pre-commit`), then the `Worksheet:` trailer check (`commit-msg`). A lint problem that the linters can't fix goes to `bin/llm-fix`, which calls a model | The commit |
+| A commit | Lint with fixes on the staged files (`pre-commit`), then the `Worksheet:` trailer check (`commit-msg`). A lint problem that the linters can't fix goes to `bin/llm-fix`, which calls a model | The commit |
 | After each step | `shipinetics-verify quick`: the checks for the changed files | Nothing. It tells the agent early |
 | Before the agent says that the work is done | `shipinetics-verify`: all fast checks, with the build and the e2e smoke test | Nothing in code. The workflow requires it |
 | A push | The `pre-push` hook: `bin/verify`, run every time, with each check shown | The push |
@@ -810,7 +814,7 @@ flowchart TD
 
 | Variable | Effect |
 |---|---|
-| `SHIPINETICS_HOOKS_OFF="secrets installs"` | Turns off the named hooks for a session: `edits`, `secrets`, `pr`, `installs`, `shims`, `worktrees`, `verify`, `compact`, `notice` or `usage` |
+| `SHIPINETICS_HOOKS_OFF="secrets installs"` | Turns off the named hooks for a session: `edits`, `secrets`, `pr`, `installs`, `shims`, `worktrees`, `verify`, `compact`, `notice`, `usage` or `instances` |
 | `SHIPINETICS_ALLOW_AUTHOR_TESTS=1` | Lets any agent edit test files, and test-writer edit source files, for a session. For example, for a rename of many files |
 | `SHIPINETICS_UNLOCK=1` | Lets agents edit protected files for a session |
 | `SHIPINETICS_ALLOW_ENV_READ=1` | Turns off the secrets guard for a session |
@@ -818,14 +822,14 @@ flowchart TD
 | `SHIPINETICS_SKIP_VERIFY=1` | Turns off the PR gate for a session |
 | `SHIPINETICS_ALLOW_INSTALLS=1` | Turns off the install gate for a session |
 | `SHIPINETICS_ALLOW_NO_WORKSHEET=1` | Lets one commit through without a `Worksheet:` trailer |
-| `SHIPINETICS_ALLOW_BIG_COMMIT=1` | Lets one commit through above the size limit. Say why in the commit message |
 | `SHIPINETICS_LLM_FIX=1`, `=0` | Turns the model step in `bin/lint-fix` on or off. Without it, the step runs only for a commit by Claude Code's agent (`CLAUDE_CODE_CHILD_SESSION=1`) |
-| `SHIPINETICS_FIX_MODEL` | The Claude model for `bin/llm-fix` (default `sonnet`) |
+| `SHIPINETICS_FIX_MODEL` | The Claude model for `bin/llm-fix` (default `claude-sonnet-5-6`) |
 | `SHIPINETICS_FIX_EFFORT` | The effort for `bin/llm-fix` (default `high`. Empty means the model's default) |
+| `SHIPINETICS_VERIFY_TIMEOUT` | A time limit in seconds for each check of a `shipinetics-verify` run. A check that runs longer stops, with every process that it started, and the run fails with exit code 124. The quick verify after a commit uses 170 |
 | `SHIPINETICS_USAGE_LOG` | Another path for the usage log |
 | `SHIPINETICS_BENCH_MACHINE` | The machine name for `bench-compare` baselines (default `<host>-<arch>`). Set it in CI, so that all runners share one baseline |
 | `GOOGLE_CLOUD_PROJECT` | The default project for `bin/with-secrets` (else gcloud's project) |
-| `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_CACHE_HOME` | Move `~/.config/shipinetics`, `~/.local/share/shipinetics` and `~/.cache/shipinetics` |
+| `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `XDG_STATE_HOME` | Move `~/.config/shipinetics`, `~/.local/share/shipinetics`, `~/.cache/shipinetics` and `~/.local/state/shipinetics` (the records of app instances and verify runs) |
 | `CLAUDE_CODE_EFFORT_LEVEL` | Claude Code's own setting: one effort level for the session and all agents |
 | `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1` | Claude Code's own credential scrub. The settings template turns it on |
 
@@ -835,11 +839,11 @@ flowchart TD
 |---|---|---|
 | The main session | Your model and effort. Setup doesn't set them, so each person keeps their own | `/effort`, or `effortLevel` in your own `~/.claude/settings.json` |
 | Each agent | See "Agents" | Edit the `model:` or `effort:` line in `agents/<name>.md`. The skills don't override it |
-| `bin/llm-fix` | Sonnet, high | `SHIPINETICS_FIX_MODEL`, `SHIPINETICS_FIX_EFFORT` |
+| `bin/llm-fix` | Sonnet 5.6, high | `SHIPINETICS_FIX_MODEL`, `SHIPINETICS_FIX_EFFORT` |
 | Everything at once | | Start Claude Code with `CLAUDE_CODE_EFFORT_LEVEL=medium` (or another level). It overrides the other settings, except a `maxEffortLevel` cap |
 | Every agent on one model | | Start Claude Code with `CLAUDE_CODE_SUBAGENT_MODEL=sonnet` and `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` (Claude Code 2.1.257 or later). Without `_FORCE`, each agent's `model:` line wins |
 
-**On a Pro plan or with API billing,** the defaults can use all of your limit fast: four agents run on Opus, and one M task can start about eight agents. To run every agent on Sonnet at medium effort, set these three variables in `env` of your own `~/.claude/settings.json`, or in your shell profile:
+**On a Pro plan or with API billing,** the defaults can use all of your limit fast: five agents run on Opus, and one M task can start about ten agents. To run every agent on Sonnet at medium effort, set these three variables in `env` of your own `~/.claude/settings.json`, or in your shell profile:
 
 ```json
 "env": {
@@ -850,6 +854,8 @@ flowchart TD
 ```
 
 The reviews then find less. To keep Opus for the agents that set it, leave out `CLAUDE_CODE_SUBAGENT_MODEL_FORCE`.
+
+**The agents name exact models:** `claude-opus-5-6` and `claude-sonnet-5-6`. Claude Opus 5.6 needs 30-day data retention, so an organization with zero data retention can't use it. On Amazon Bedrock or Google Vertex AI, the model names are different. In these cases, set `CLAUDE_CODE_SUBAGENT_MODEL` and `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` as above, to a model that you can use.
 
 ## Known limits
 

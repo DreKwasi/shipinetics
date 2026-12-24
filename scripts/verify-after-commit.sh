@@ -55,14 +55,19 @@ sy_has_quick "$root" "$pkg" || exit 0
 ct="$(git -C "$repo" log -1 --format=%ct 2>/dev/null)" || exit 0
 [ -n "$ct" ] && [ $(( $(date +%s) - ct )) -le 600 ] || exit 0
 
-out="$(cd "$repo" && SHIPINETICS_VERIFY_SOURCE=commit "$here/bin/shipinetics-verify" quick 2>&1)"
+# The hook has 180 seconds (hooks/hooks.json). The quick verify gets 170, so that it stops its own
+# test runners and servers in time, instead of leaving them running when Claude Code stops the hook.
+limit=170
+out="$(cd "$repo" && SHIPINETICS_VERIFY_SOURCE=commit SHIPINETICS_VERIFY_TIMEOUT="$limit" "$here/bin/shipinetics-verify" quick 2>&1)"
 rc=$?
 case "$out" in *"already passed on this exact code"*) exit 0 ;; esac
 log="$(sy_dir "$root")/.cache/verify$(sy_key_suffix "$pkg").log"
 # shipinetics-verify ends a run of the check with "<tier> failed (exit N)". Without that line, the
 # wrapper itself refused (no repo, no config). The exit code alone can't tell: make and many test
 # runners exit 2 on a failed test.
-if [ "$rc" = 0 ]; then
+if [ "$rc" = 124 ] && printf '%s' "$out" | grep -q '^procs: the command ran longer than'; then
+  sy_hook_posttool_context "$harness" "shipinetics: the quick verify after this commit ran longer than $limit s, so it was stopped, with every process that it started. The commit stays. Nothing was recorded. Run shipinetics-verify quick yourself, with a Bash timeout that is long enough."
+elif [ "$rc" = 0 ]; then
   sy_hook_posttool_context "$harness" "shipinetics: the quick verify passed after this commit (recorded for this code)."
 elif ! printf '%s' "$out" | grep -q '^shipinetics-verify: [a-z]* failed (exit'; then
   sy_hook_posttool_context "$harness" "shipinetics: the quick verify after this commit could not run: $(printf '%s' "$out" | tail -n 3 | tail -c 1000)"

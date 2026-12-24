@@ -65,4 +65,9 @@ has "hunt names a test that always fails as broken" "$out" "Failed on every run 
   cart::broken"
 hasnt "hunt doesn't name a steady test" "$out" "steady"
 out="$(known-failing hunt -n 2 -- true 2>&1)"; eq "hunt fails when a run writes no report" "$?" 2
+# R6: --help prints the whole comment header (line 2 to the last "#" line), without the "# "
+header="$(awk 'NR == 1 { next } !/^#/ { exit } { sub(/^# ?/, ""); print }' "$(command -v known-failing)")"
+help="$(known-failing --help)"
+eq "R6: --help prints the whole header, through its last line" "$help:$(printf '%s\n' "$help" | tail -n 1)" \
+  "$header:Flaky tests that check finds go to .shipinetics/.cache/flaky.tsv (date, commit, ID)."
 done_testing

@@ -207,12 +207,20 @@ _Avoid_: Risk score, confidence
 ## Agents
 
 **Main agent**:
-The agent that the person talks to. The main agent writes the code and runs the task loop.
+The agent that the person talks to. The main agent runs the task loop. It writes the code itself for an XS task, and gives the implementation steps of larger tasks to the builder and the executor.
 _Avoid_: Primary agent, orchestrator, implementer
 
 **Subagent**:
 A separate agent that the main agent starts. A subagent has a fresh context, its own tools and its own model.
 _Avoid_: Child agent, helper, worker
+
+**Builder**:
+A subagent that builds the implementation steps that need design or judgment. It commits each step, and it never writes tests.
+_Avoid_: Architect, senior agent
+
+**Executor**:
+A subagent that carries out implementation steps that are fully set: the files, the exact change and its check. It stops and asks when a step needs a decision.
+_Avoid_: Worker, junior agent
 
 **Test-writer**:
 The only subagent that is permitted to write or change tests. It writes the tests from the acceptance criteria, not from the code.
