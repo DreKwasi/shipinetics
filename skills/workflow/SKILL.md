@@ -128,19 +128,33 @@ For tasks M and up, also author a Whiteboard of the change for the human (shipin
 
    Then run the wrap-up review for S and up (shipinetics:review wrapup).
 2. Commit what's left: evidence, docs, the worksheet. The first line of the message says what changed, and the body says why. Write it by the plain-language guide (`${CLAUDE_PLUGIN_ROOT}/skills/explain/plain-language.md`). Add the trailer line `Worksheet: <name>`.
-3. If you're opening a PR: write the body to `"$TMPDIR/pr-body.md"`. If you recorded evidence, start the file with `evidence pr-body > "$TMPDIR/pr-body.md"`, and add your summary above the Evidence section, by the PR description guide (`${CLAUDE_PLUGIN_ROOT}/skills/explain/pr-description.md`). Otherwise, say in the summary how you verified the change. Write the summary and the PR title by the plain-language guide (`${CLAUDE_PLUGIN_ROOT}/skills/explain/plain-language.md`). Before you go on, read the summary once against the guide, and check these four points:
+3. **Open the PR yourself.** Each task ends in an open PR. The user asked for the push and the PR when they gave you the task, so don't stop at a commit or a branch, and don't ask first. There are three exceptions: the user said not to, the project pushes to its default branch, or the task changed no files. When a PR for the same work is still open, commit to its branch. Don't make a second branch and a second PR.
+
+   Write the body to `"$TMPDIR/pr-body.md"`. If you recorded evidence, start the file with `evidence pr-body > "$TMPDIR/pr-body.md"`, and add your summary above the Evidence section, by the PR description guide (`${CLAUDE_PLUGIN_ROOT}/skills/explain/pr-description.md`). Otherwise, say in the summary how you verified the change. Write the summary and the PR title by the plain-language guide (`${CLAUDE_PLUGIN_ROOT}/skills/explain/plain-language.md`). Before you go on, read the summary once against the guide, and check these four points:
    - Each sentence names its actor.
    - Each verb is the specific verb, not "handles" or "supports".
    - The summary states results, not intent.
    - The words that add nothing are cut, unless they carry weight.
 
-   Then get the merge-risk grade from an independent reviewer and add it below (shipinetics:review). Then run `gh pr create --body-file "$TMPDIR/pr-body.md"` (shipinetics:evidence).
+   Then get the merge-risk grade from an independent reviewer and add it below (shipinetics:review). Then push the branch with `git push -u origin HEAD`, and run `gh pr create --title "<title>" --body-file "$TMPDIR/pr-body.md"` (shipinetics:evidence).
+
+   If `gh` can't run (it has no login, or a sandbox stops it: on macOS the error is `x509: OSStatus -26276`), use the harness's own PR tool or button, or a GitHub connector. Give the user a command to run only when none of these works. Never take the user's token out of a keychain or a file to get around it.
 4. Mark the worksheet done with a summary and exact next steps, if any. Fill in its Metrics block (shipinetics:worksheet). `worksheet tag`.
 5. Update the task queue: done, or follow-ups added.
 6. Append feedback to `docs/agent-feedback.md` (shipinetics:feedback).
 7. Tell the user, in ASD-STE100 (shipinetics:explain), what changed, what you verified and how, and anything not done or not verified. If test-writer reported slow test runs, say it again in one line with the time it cost this task. No hedging on what's verified, no claiming what isn't. Pick the format that makes it fastest to understand (shipinetics:explain): plain controlled English for short reports, a diagram when there's structure or flow, a Whiteboard or an HTML page for anything bigger.
 
 ## 11. After the PR opens
+
+**Take the PR to the merge.** An open PR isn't the end of your work. The user decides about the merge, and you do the rest.
+
+1. Follow the checks until they end: `gh pr checks <n> --watch` in the background, or the harness's own PR monitor. If a check fails or the PR has a conflict, fix it as below, and don't wait for the user to report it.
+2. When every check passes and no review comment is open, tell the user in a few lines: the link, the merge-risk grade, and what to read first for that grade. For a medium or high grade, wait until the user says that they reviewed the PR.
+3. Offer the merge, and run it yourself: `gh pr merge <n>` with the merge method that the repo uses (`--squash`, `--merge` or `--rebase`). If `.claude/settings.json` has `Bash(gh pr merge *)` under `ask`, run the command: its permission prompt is the question, so don't ask in text too. If not, ask "Merge PR <n>?" and run it after a yes. If a deny rule refuses it, give the user the command.
+4. Never merge while a check fails or still runs. Never use `--admin`: it skips the checks. If GitHub refuses the merge, tell the user which rule refused it.
+5. After the merge, check that the PR's state is `MERGED`, and update the default branch in your checkout.
+
+In an autonomous session, stop after step 2. Leave the PR ready, and don't merge it.
 
 **Review comments on your PR.**
 

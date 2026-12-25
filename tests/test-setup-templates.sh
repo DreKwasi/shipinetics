@@ -36,6 +36,15 @@ except Exception as e: print("invalid JSON: %s" % e); sys.exit()
 print("has effortLevel" if "effortLevel" in v else "ok")' "$tpl/claude/settings.json")"
 eq "teams-and-plans AC7: the settings template is valid JSON with no effortLevel key" "$settings" ok
 
+# ---- .claude/settings.json: the person approves a merge, and no agent skips the checks. A deny rule
+# wins over an ask rule in Claude Code, so the plain merge must not be under deny.
+rules="$(python3 -c 'import json, sys
+p = json.load(open(sys.argv[1]))["permissions"]
+m = lambda k: ",".join(r for r in p.get(k, []) if "gh pr merge" in r)
+print("ask=%s deny=%s allow=%s" % (m("ask"), m("deny"), m("allow")))' "$tpl/claude/settings.json")"
+eq "the settings template asks before gh pr merge, and denies only --admin" "$rules" \
+  "ask=Bash(gh pr merge *) deny=Bash(gh pr merge *--admin*) allow="
+
 # ---- safe-local-setup AC9: the .gitignore additions keep the example env files
 g="$scratch/gi"; new_repo "$g"; cp "$tpl/gitignore-additions" "$g/.gitignore"
 envs=""

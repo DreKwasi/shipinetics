@@ -21,7 +21,8 @@ flowchart TD
   R --> V["shipinetics-verify runs the complete tier"]
   V --> W["The reviewers check the change"]
   W --> P["The main agent opens the PR with a merge-risk grade"]
-  P --> H["You review the PR and merge it"]
+  P --> C["The main agent follows the checks and fixes what fails"]
+  C --> H["You review the PR, and the main agent merges it after your yes"]
   EG["The edit guard"] -.->|"lets only test-writer edit tests"| T
   GH["The git hooks"] -.->|"check each commit and push"| I
   SI["The secrets guard and the install gate"] -.->|"check each command"| I
@@ -146,7 +147,8 @@ These rules are enforced:
 | A push runs `bin/verify` and stops if it fails. The hook shows each check and the time that it took. It also says when uncommitted changes are in the checks | The git `pre-push` hook | Projects with `.githooks/` from setup | `git push --no-verify` |
 | A commit's lint problems are fixed | The git `pre-commit` hook | The same | `git commit --no-verify` |
 | Each commit names its worksheet in a `Worksheet:` trailer | The git `commit-msg` hook | The same | `SHIPINETICS_ALLOW_NO_WORKSHEET=1` for one commit |
-| The agent can't run `git push --force`, `git push -f`, `git reset --hard`, `gh pr merge`, `npm publish` or `gcloud secrets versions access`, or read `~/.config/gcloud`, `~/.aws` or `~/.ssh`. The rules match only these command forms. For example, they don't cover `git push origin main --force` | Deny rules in `.claude/settings.json` | Projects that use the settings template | Edit the settings |
+| The agent can't run `git push --force`, `git push -f`, `git reset --hard`, `gh pr merge --admin`, `npm publish` or `gcloud secrets versions access`, or read `~/.config/gcloud`, `~/.aws` or `~/.ssh`. The rules match only these command forms. For example, they don't cover `git push origin main --force` | Deny rules in `.claude/settings.json` | Projects that use the settings template | Edit the settings |
+| You approve each `gh pr merge` | An ask rule in `.claude/settings.json` | Projects that use the settings template | Edit the settings |
 | A PR passes `bin/verify --full`. CI blocks the merge only if branch protection requires this job | CI (`.github/workflows/verify.yml`) | Projects that use the CI template | Branch protection settings |
 
 A change to a protected file goes through a pending change. This diagram shows the steps. Sources: [scripts/guard-edits.sh](scripts/guard-edits.sh) and [bin/shipinetics-config](bin/shipinetics-config).
@@ -279,7 +281,7 @@ Only you can start setup: `/shipinetics:setup`. Setup does these steps:
 | `.githooks/pre-commit`, `commit-msg`, `pre-push` | The git hooks in the table above |
 | `.shipinetics/config` | The project's settings ("Settings" below) |
 | `.shipinetics/protected-paths`, `test-paths`, `ui-paths`, `secrets.list`, `secret-paths` | The lists that the guards and tools read: protected files, test files, UI files, secret names and secret files |
-| `.claude/settings.json` | High effort, the credential scrub, and the deny rules. Setup proposes this file in `.shipinetics/pending/`, so that you review each change to Claude Code's settings |
+| `.claude/settings.json` | The credential scrub, the deny rules, and the ask rule for `gh pr merge`. Setup proposes this file in `.shipinetics/pending/`, so that you review each change to Claude Code's settings |
 | `.github/workflows/verify.yml` | CI: `bin/verify --full` |
 | `docs/systems/` | One doc for each system, each with a 7-line header that `head` can read |
 | `docs/verification/` | The verification map: how to start the app, check it, and use each feature |
@@ -315,7 +317,8 @@ The steps:
 7. **Verify.** The agent runs `shipinetics-verify`, the complete checks. A push and a PR need this pass.
 8. **Review.** Independent reviewers check the change ("Reviews" below). The agent answers each finding in the worksheet.
 9. **Docs.** The agent updates the system docs and the test index that the change made wrong.
-10. **Wrap up.** The agent commits, writes the PR description, gets the merge-risk grade, opens the PR, tags the worksheet and writes its feedback.
+10. **Wrap up.** The agent commits, writes the PR description, gets the merge-risk grade, opens the PR, tags the worksheet and writes its feedback. It opens the PR without a question, unless you said not to.
+11. **Merge.** The agent follows the PR's checks and fixes what fails. When every check passes, it offers the merge, and it merges after your yes. It never merges while a check fails.
 
 What you do:
 
@@ -323,7 +326,7 @@ What you do:
 2. Approve the acceptance criteria.
 3. Decide the design-system change requests, if there are any.
 4. Review the PR as its merge-risk grade tells you:
-   - **low:** look at how the agent verified the change (the evidence, if any). Read the change quickly, and merge.
+   - **low:** look at how the agent verified the change (the evidence, if any). Read the change quickly, and say yes to the merge.
    - **medium:** read the Whiteboard and the files that the grade names.
    - **high:** do a full review.
 

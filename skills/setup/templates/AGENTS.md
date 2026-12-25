@@ -61,6 +61,10 @@ Always run the app and use the feature you changed before you say it works. Test
 
 Work is done when the project's verify command passes on the final code and the change has been reviewed (see Review below). Verify runs every fast check: typecheck, lint, unit tests, build and the e2e smoke test. Run it as `shipinetics-verify`, which records the pass so the PR gate doesn't repeat it. After each step, run `shipinetics-verify quick`, which checks only the changed files. Run the complete `shipinetics-verify` before you call the work done. A PR needs its pass, and the pre-push hook runs `bin/verify` again on each push. The full tier (`bin/verify --full` by default) runs everything, including full e2e, visual and performance checks, in CI. Never call work done with a failing check, and never edit or skip a test to get a pass.
 
+### End with a PR, not a branch
+
+When the work is done, push the branch and open the PR yourself. The user asks for the commits, the push and the PR when they give you a task, so don't stop at a branch and don't ask first. Put a fix for an open PR on that PR's branch, not in a second PR. Then follow the checks, fix what fails, and offer the merge when every check passes. The user decides about the merge, and you run it. Never merge while a check fails, and never use `gh pr merge --admin`. Details: shipinetics:workflow, steps 10 and 11.
+
 ### Docs stay true
 
 Every doc in `docs/systems/` starts with a 7-line header (title, summary, owns, entry points, depends on, gotchas, owner and last verified). That header is what makes docs greppable, so keep it accurate. If you change how a system works, update its doc in the same change. If you find a doc that's wrong, fix it, even if it's not your task. If a system has no doc, write one from `docs/systems/_template.md`.

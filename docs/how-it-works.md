@@ -121,6 +121,8 @@ flowchart TB
     Verify["Run the complete verify"]
     Review["Implementation review and wrap-up review"]
     PR["Open the pull request"]
+    Checks["Follow the checks and fix what fails"]
+    Merge["Merge after the user's yes"]
 
     Orient --> Size
     Size -->|"L"| Split
@@ -132,7 +134,7 @@ flowchart TB
     Impl --> Tests --> Run --> Evidence
     Evidence -->|"Yes"| Record --> Verify
     Evidence -->|"No"| Verify
-    Verify --> Review --> PR
+    Verify --> Review --> PR --> Checks --> Merge
 ```
 
 The steps, in short:
@@ -146,7 +148,8 @@ The steps, in short:
 7. **Run the app.** The agent starts the app from the [verification map](../GLOSSARY.md#checks) and uses the feature through each entry point. Then it asks the user once whether to record [evidence](../GLOSSARY.md#checks) ([ADR 0005](adr/0005-evidence-is-the-users-choice.md)).
 8. **Verify.** The agent runs `shipinetics-verify`. "Done" means that the complete verify passed on the final code (section 6).
 9. **Review.** Each task above XS gets an implementation review. Tasks S and up get a wrap-up review ([`skills/review/SKILL.md`](../skills/review/SKILL.md)). For M and up, and for each change to UI, live-tester also uses the change in the app.
-10. **Wrap up.** The agent updates the docs and the queue, writes the [feedback log](../GLOSSARY.md#the-task-loop), gets the [merge-risk grade](../GLOSSARY.md#checks) and opens the pull request.
+10. **Wrap up.** The agent updates the docs and the queue, writes the [feedback log](../GLOSSARY.md#the-task-loop), gets the [merge-risk grade](../GLOSSARY.md#checks) and opens the pull request. It doesn't ask first.
+11. **Merge.** The agent follows the checks and fixes what fails. When every check passes, it offers the merge. The user decides, and the agent runs `gh pr merge`. An ask rule in `.claude/settings.json` makes Claude Code show a permission prompt for that command, and a deny rule refuses `--admin`.
 
 ## 4. Who does what
 
