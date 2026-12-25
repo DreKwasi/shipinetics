@@ -9,6 +9,8 @@ Shipinetics uses [Semantic Versioning](https://semver.org).
 
 ## Unreleased
 
+## 0.13.0
+
 ### Added
 - **Two build agents: `builder` and `executor`.** The workflow's implement step gives the plan's steps to them, one at a time. `builder` (Claude Opus 5.6, high effort) builds the steps that need design or judgment, commits each one, and returns the steps that are then fully set. `executor` (Claude Sonnet 5.6, high effort) carries out those steps and review fixes that name the file and the change, and it stops and asks when a step needs a decision. Neither one can edit test files. The main agent still does XS tasks itself.
 - **`shipinetics-instance` starts, reuses, lists and stops app instances** (dev servers, workers, emulators). It starts each one in its own process group and records it in `~/.local/state/shipinetics/procs/`. `stop` stops the whole group, so the `node` process under `npm run dev` stops too. `start` reuses an instance that already runs, and refuses a port that is already in use, so agents no longer start a second copy on the next port. `list` shows the instances of this checkout, and `stop --mine` stops those of the current session. The live tester, the UI reviewer, the workflow, the verification map and the `AGENTS.md` template now use it.
