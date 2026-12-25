@@ -26,7 +26,7 @@ flowchart TD
 ## What you need
 
 - **bash** and **git.** The scripts must run in macOS `/bin/bash` (bash 3.2) and in Linux bash 4 or 5.
-- **python3** (3.7 or later, standard library only). The hooks use it, or `jq`, to read their JSON input.
+- **python3** (3.7 or later, standard library only). The tool hooks run in Python (`scripts/py/`).
 - **Claude Code** or **Antigravity**, to try a change in a real session. The tests don't need either.
 - Optional: `ffmpeg` (evidence frames), `uv` (some companions), `shellcheck` (lint for scripts).
 
@@ -48,8 +48,8 @@ Read [README.md](README.md) first, especially the sections "Instructions and enf
 |---|---|---|
 | Skills | `skills/<name>/SKILL.md` | Instructions that the agent follows: the task loop, specs, tests, reviews, evidence and setup |
 | Agents | `agents/*.md` | Subagents with their own context: builder, executor, test-writer, the reviewers and the live tester |
-| Hooks | `hooks/hooks.json` (Claude Code), `hooks.json` (Antigravity), `scripts/*.sh` | Code that enforces some rules: the edit guard, the secrets guard, the PR gate, the install gate, and notices |
-| Shared code | `scripts/lib.sh` | Config, paths, the code fingerprint, and the hook input and reply formats of each harness |
+| Hooks | `hooks/hooks.json` (Claude Code), `hooks.json` (Antigravity), `scripts/*.sh`, `scripts/py/hooks.py` | Code that enforces some rules: the edit guard, the secrets guard, the PR gate, the install gate, and notices. The tool hooks are in `scripts/py/hooks.py`, and their `scripts/*.sh` files only start Python ([ADR 0008](docs/adr/0008-hooks-run-in-python.md)) |
+| Shared code | `scripts/py/sylib.py`, `scripts/py/sanitize.py`, `scripts/lib.sh` | Config, paths, the code fingerprint, and the hook input and reply formats of each harness. `sylib.py` is for Python, and `lib.sh` is for the tools that are still in bash. The two give the same results |
 | Tools | `bin/*` | Commands for agents and people: `shipinetics` (the installer for each harness), `shipinetics-verify`, `shipinetics-config`, `evidence`, `worksheet` and others |
 | Harnesses | `harnesses.tsv`, `docs/research/` | What each harness enforces today, and the research behind it. `shipinetics status` reads `harnesses.tsv` |
 | Terms and decisions | `GLOSSARY.md`, `docs/adr/` | The words that Shipinetics uses, and the decisions that are hard to reverse |
@@ -94,8 +94,9 @@ bash tests/run.sh test-config.sh
 
 - **A script or a tool** (`scripts/`, `bin/`, `skills/setup/templates/`):
   - It must run in bash 3.2 and in Linux bash. Don't use associative arrays (`declare -A`), `${var,,}` or `mapfile`. Under `set -u`, don't expand an empty array without a guard.
-  - Python helpers use the standard library only. Call `python3`. On Windows, `scripts/compat.sh` (loaded by `scripts/lib.sh`) makes `python3` work when only `python` or `py` exists. A tool that doesn't load `lib.sh` sources `scripts/compat.sh` itself, and never runs `exec python3`.
-  - Paths from hook input can be Windows paths (`C:\\Users\\...`). Read them through `sy_hook_file_path` and `sy_hook_cwd`. These functions convert the paths with `sy_unix_path`.
+  - Python code uses the standard library only, and runs on Python 3.7 or later. Call `python3`. On Windows, `scripts/compat.sh` (loaded by `scripts/lib.sh`) makes `python3` work when only `python` or `py` exists. A tool that doesn't load `lib.sh` sources `scripts/compat.sh` itself, and never runs `exec python3`.
+  - A tool hook's rules go in `scripts/py/hooks.py`. Its `scripts/<name>.sh` file stays a launcher that runs `python3 -I -S`. In Python, import `subprocess`, `shutil` and the other slow modules inside the function that needs them, because the hooks run on every tool call. When you change a helper that exists in both `scripts/py/sylib.py` and `scripts/lib.sh`, change both.
+  - Paths from hook input can be Windows paths (`C:\\Users\\...`). Read them through `Hook.file_path` and `Hook.cwd` in Python, or `sy_hook_file_path` and `sy_hook_cwd` in bash. These convert the paths to the form that the language uses.
   - Use only the commands that Git Bash also has, or give a fallback. GNU and BSD `date`, `stat` and `sed -i` are different. Never depend on `ln -s` to make a real link.
   - A hook must never fail in a way that blocks the person's work. When a hook can't decide, it lets the action through. The tests prove which case is which.
 - **A hook:**

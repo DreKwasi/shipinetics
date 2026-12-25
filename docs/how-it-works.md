@@ -18,7 +18,7 @@ Shipinetics is one folder: a clone of the repo, or the copy that Claude Code ins
 | Skills | [`skills/*/SKILL.md`](../skills/) | Instructions that the agent loads for a job: the task loop, setup, testing, review and others |
 | Subagents | [`agents/*.md`](../agents/) | Separate agents with a fresh context, their own tools and their own model: test-writer, test-plan-reviewer, reviewer, security-reviewer, ui-reviewer and live-tester |
 | Hook lists | [`hooks/hooks.json`](../hooks/hooks.json) for Claude Code, [`hooks.json`](../hooks.json) for Antigravity | They tell the harness which script to run at each hook event |
-| Hook scripts | [`scripts/*.sh`](../scripts/), with the shared helpers in [`scripts/lib.sh`](../scripts/lib.sh) | The guards, the gates and the notices |
+| Hook scripts | [`scripts/*.sh`](../scripts/). The guards, the gates and the quick verify after a commit run in [`scripts/py/hooks.py`](../scripts/py/hooks.py), with the helpers in [`scripts/py/sylib.py`](../scripts/py/sylib.py). The notices use [`scripts/lib.sh`](../scripts/lib.sh) | The guards, the gates and the notices |
 | Tools | [`bin/`](../bin/) | Commands for the agent and for the person: `shipinetics-verify`, `shipinetics-config`, `worksheet`, `evidence` and others |
 | Tables | [`companions.tsv`](../companions.tsv), [`harnesses.tsv`](../harnesses.tsv) | The companions, and what each harness enforces |
 | Manifests | [`.claude-plugin/plugin.json`](../.claude-plugin/plugin.json), [`plugin.json`](../plugin.json) | The plugin name and version for Claude Code and for Antigravity |

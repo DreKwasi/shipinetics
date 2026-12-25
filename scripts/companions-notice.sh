@@ -7,8 +7,8 @@
 # Quiet when every recommended companion is installed or declined (companions_skip in the project or
 # user config). Missing optional companions are listed only together with a missing recommended one, so
 # the notice doesn't come back in every session for an optional tool.
-# Two more warnings show in any project, whatever the companions: no JSON parser (jq or python3), so
-# the guards can't read their input, and a set-up project that names a newer Shipinetics version than
+# Two more warnings show in any project, whatever the companions: no python3 that runs, so the
+# guards let every action through, and a set-up project that names a newer Shipinetics version than
 # the installed plugin.
 # In a harness that runs generated copies of the skills (docs/adr/0001), it also says when the
 # copies are older than the clone, with the refresh command.
@@ -40,10 +40,10 @@ file="$(sy_companions_file)"
 
 # Warnings that don't depend on the companions.
 warn=""
-# A parser must really run: on a new Mac, /usr/bin/python3 can be a stub that only asks to install tools.
-if ! jq -n 1 >/dev/null 2>&1 && ! python3 -c 'import json' >/dev/null 2>&1; then
+# python3 must really run: on a new Mac, /usr/bin/python3 can be a stub that only asks to install tools.
+if ! python3 -c 'import json' >/dev/null 2>&1; then
   warn="$warn
-- Neither jq nor python3 runs on this machine. The Shipinetics guards read their input with one of them, so without both they let every action through. Install python3 (or jq)."
+- python3 doesn't run on this machine. The Shipinetics guards run in Python, so without it they let every action through. Install Python 3 (3.7 or later)."
 fi
 # vnum <x.y.z>: a number that sorts like the version (each part up to 999)
 vnum() {

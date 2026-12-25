@@ -228,7 +228,7 @@ eq "teams-and-plans AC3: with a cache folder that can't be written, the notice e
 has "teams-and-plans AC3: and still shows the list" "$(jf systemMessage)" "4 Shipinetics companions are missing."
 eq "teams-and-plans AC3: and writes nothing to stderr" "$ERR" ""
 
-# teams-and-plans AC4: when neither jq nor python3 runs, the notice warns, whatever the companions
+# teams-and-plans AC4: when python3 doesn't run, the notice warns, whatever the companions and jq
 # nojq: a PATH with the system commands, and this bash, but no jq and no python. A system folder
 # without jq or python goes on it as it is. Only a folder that has one (/usr/bin on macOS and
 # Linux) is replaced by links to its other commands, because Git Bash on Windows can't make a link
@@ -280,7 +280,7 @@ try:
     for k in sys.argv[1:]: v = v[int(k)] if isinstance(v, list) else v[k]
 except Exception as e: print("missing key: %r" % e); sys.exit()
 print(v)' "$@"; }
-noparser_warn="Neither jq nor python3 runs on this machine"
+noparser_warn="python3 doesn't run on this machine"
 # no_parser_case <label> <path prefix> <where: proj|setup> <companions: none|all> <harness: claude|agy>
 no_parser_case() {
   local label="teams-and-plans AC4: $1" pre="$2"
@@ -310,6 +310,18 @@ no_parser_case "a python3 that fails and no jq, in a set-up project (Claude)" "$
 no_parser_case "a python3 that fails and no jq, in a set-up project (Antigravity)" "$stubpy:" setup none agy
 no_parser_case "a jq that fails and no python3, in a set-up project (Claude)" "$stubjq:" setup none claude
 no_parser_case "a jq that fails and no python3, in a set-up project (Antigravity)" "$stubjq:" setup none agy
+# jq alone is not enough: the guards run in Python (docs/adr/0008)
+# jqonly: a small script that runs the real jq (a link doesn't run in Git Bash on Windows). type -P
+# finds the file on the PATH, not the jq function that compat.sh makes on Windows.
+if realjq="$(type -P jq)" && [ -n "$realjq" ]; then
+  jqonly="$scratch/jqonly"; mkdir -p "$jqonly"
+  printf '#!/bin/sh\nexec "%s" "$@"\n' "$realjq" >"$jqonly/jq"; chmod +x "$jqonly/jq"
+  eq "the jq-only PATH runs jq" "$(PATH="$jqonly:$nojq" without_compat jq -n 1 2>&1)" 1
+  no_parser_case "a jq that works and no python3, in a set-up project (Claude)" "$jqonly:" setup all claude
+  no_parser_case "a jq that works and no python3, outside a set-up project (Antigravity)" "$jqonly:" proj all agy
+else
+  printf '  skip  a jq that works and no python3 (no jq here)\n'
+fi
 reset; notice; PATH="$nojq:$clibin" without_compat notice
 has "teams-and-plans AC4: no jq or python3, weekly stamp fresh: the notice still warns" "$(jpath systemMessage)" "$noparser_warn"
 reset; all_installed; notice

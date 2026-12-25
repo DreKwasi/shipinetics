@@ -34,7 +34,7 @@ The dotted lines show the guards. The PR gate stops a PR when the checks didn't 
 
 ## Install
 
-You need bash, git, and python3 or `jq`. The hooks read their input with python3 or `jq`. With neither, the guards can't read the input, and they let each action through.
+You need bash, git and python3 (3.7 or later). The guards and the gates run in Python. Without a python3 that runs, they let each action through, and the session notice warns you.
 
 - **macOS and Linux:** you need nothing more.
 - **Windows:** use one of the two ways below. "Windows" further down has the details.
@@ -178,7 +178,7 @@ Five more hooks only inform you:
 - **The short commands.** When a new session starts, this hook installs or refreshes the `shipinetics-*` short commands in `~/.local/bin` (or `$SHIPINETICS_SHIM_DIR`), so that your own terminal can run them. It writes only when that folder exists and is on your PATH. It never changes a file that it didn't write. It tells you when it writes, and says nothing otherwise.
 - **The quick verify after a commit.** In Claude Code, after each `git commit` that the agent runs, this hook runs `shipinetics-verify quick` and tells the agent the result. It never blocks, because a failing test can be expected in the middle of a task. It runs only in projects with a quick tier (`verify_quick_cmd`). It says nothing when a pass is already recorded for the code.
 - **The session notice.** When a new session starts and a recommended companion is missing, this hook lists the missing companions, and tells Claude too. In a project that isn't set up, it shows the list at most once in 7 days. It also warns in two cases:
-  - Neither `jq` nor python3 is installed. The guards need one of them.
+  - python3 doesn't run on this machine. The guards need it.
   - The project was set up with a newer Shipinetics than the one on this machine.
 
   A missing optional companion (tasteskill, Strix) shows only beside a missing recommended one. In a harness with generated copies, the notice also says when the copies are older than the clone.
