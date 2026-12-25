@@ -283,16 +283,22 @@ def cmd_run(args):
     left = reap_orphans()
     if left:
         warn("stopped %s that an earlier verify run left running" % processes(left))
+    # Everything slow comes before the command starts or after its record is written. A runner that is
+    # killed before it writes the record leaves processes that no later run can find.
+    procs = state_dir()
+    rec = {"kind": "verify", "name": args.name, "sig": "", "runner": os.getpid(),
+           "runner_sig": start_sig(os.getpid()), "session": SESSION,
+           "cwd": os.path.realpath(args.cwd or os.getcwd()), "command": short(args.command)}
     try:
         p = spawn(args.command, args.cwd or None, None, None)
     except OSError as e:
         warn("can't start the command: %s" % e)
         return 127
-    path = os.path.join(state_dir(), "run-%d.json" % p.pid)
-    write_record(path, {"kind": "verify", "name": args.name, "pgid": p.pid, "sig": start_sig(p.pid),
-                        "runner": os.getpid(), "runner_sig": start_sig(os.getpid()), "session": SESSION,
-                        "cwd": os.path.realpath(args.cwd or os.getcwd()), "command": short(args.command),
-                        "started": int(time.time())})
+    path = os.path.join(procs, "run-%d.json" % p.pid)
+    rec.update(pgid=p.pid, started=int(time.time()))
+    write_record(path, rec)
+    rec["sig"] = start_sig(p.pid)
+    write_record(path, rec)
 
     def on_signal(signum, _frame):
         stop_group(p.pid, grace=5.0, child=p)
