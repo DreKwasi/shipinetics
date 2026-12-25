@@ -11,6 +11,7 @@ Shipinetics uses [Semantic Versioning](https://semver.org).
 
 ### Fixed
 - **A verify run now records its processes as soon as its check starts.** Before, it first asked the system about them, which takes longer on a busy machine. When something killed the run in that time, the check's processes had no record, so the next run could not stop them.
+- **A copy of `known-failing` in a project finds the top of the repo again.** The copy that CI uses called a helper that only the plugin has. In a repo without a `.shipinetics/` folder it printed `sy_git_top: command not found`, and `init` wrote the list into the current folder. Steps for each project that has a copy: copy `bin/known-failing` from the plugin again.
 
 ## 0.13.0
 

@@ -40,6 +40,16 @@ known-failing init r2.xml >/dev/null
 eq "re-init goes to pending" "$(grep -c '^cart' .shipinetics/pending/.shipinetics/known-failing):$(known-failing count)" "2:3"
 mkdir -p bin; cp "$SY/bin/known-failing" bin/
 bin/known-failing check r2.xml >/dev/null 2>&1; eq "a copy works without the plugin" "$?" 0
+# A copy in a repo that has no .shipinetics/ yet, run from a subfolder: the list goes to the repo's top.
+new_repo "$scratch/bare"; mkdir -p "$scratch/bare/bin" "$scratch/bare/sub"; cp "$SY/bin/known-failing" "$scratch/bare/bin/"
+err="$(cd "$scratch/bare/sub" && ../bin/known-failing init "$p/r2.xml" 2>&1 >/dev/null)"
+eq "a copy without .shipinetics/ prints no error" "$err" ""
+eq "and writes the list at the top of the repo" "$(cd "$scratch/bare" && ls -d .shipinetics/known-failing sub/.shipinetics 2>/dev/null)" ".shipinetics/known-failing"
+# The scripts that work as a copy bring their own helpers: each one that they call must be there.
+for f in known-failing bench-compare; do
+  missing="$(comm -23 <(grep -v '^ *#' "$SY/bin/$f" | grep -o 'sy_[a-z_]*' | sort -u) <(grep -o 'sy_[a-z_]*()' "$SY/bin/$f" | tr -d '()' | sort -u))"
+  eq "a copy of $f has every helper that it calls" "$missing" ""
+done
 # Flaky tests: a re-run names them but never passes the check; hunt finds mixed results.
 rm -f .shipinetics/known-failing; rm -rf .shipinetics/pending
 # flip.sh <junit>: "steady" always passes, "broken" always fails, "racy" fails on odd runs

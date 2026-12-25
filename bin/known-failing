@@ -39,6 +39,7 @@ if [ -f "$here/.claude-plugin/plugin.json" ] && [ -f "$here/scripts/lib.sh" ]; t
   . "$here/scripts/lib.sh"
 else
   sy_root() { local d="$PWD"; while [ ! -d "$d/.shipinetics" ]; do [ "$d" = / ] && return 1; d="$(dirname "$d")"; done; echo "$d"; }
+  sy_git_top() { local t; t="$(git rev-parse --show-toplevel 2>/dev/null)" && (cd "$t" 2>/dev/null && pwd); }
   sy_dir() { echo "$1/.shipinetics"; }
   sy_rel() { case "$2" in "$1"/*) echo "${2#"$1"/}" ;; *) echo "$2" ;; esac; }
   sy_env() { local n="SHIPINETICS_$1"; if [ -n "${!n+x}" ]; then echo "${!n}"; else echo "${2:-}"; fi; }
