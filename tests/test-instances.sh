@@ -135,8 +135,11 @@ has "and says why" "$out" "ran longer than 1 s"
 c="$(pid_in "$scratch/slow-run.pid")"
 gone "$c" && ok "the time limit stops the command's children" || bad "the time limit stops the command's children" "pid $c still runs"
 [ "$took" -lt 20 ] && ok "the time limit stops it soon" || bad "the time limit stops it soon" "took $took s"
-# A runner that was killed leaves a group; the next run stops it.
-python3 -I "$P" run -- "sleep 300 & echo \$! >'$scratch/orphan.pid'; wait" >/dev/null 2>&1 &
+# A runner that was killed leaves a group; the next run stops it. The runner is killed as soon as its
+# command runs, and its ps is slow, as on a busy machine: the record must be there already.
+mkdir -p "$scratch/slow-ps"
+printf '#!/bin/sh\nsleep 1\nexec "%s" "$@"\n' "$(command -v ps)" >"$scratch/slow-ps/ps"; chmod +x "$scratch/slow-ps/ps"
+PATH="$scratch/slow-ps:$PATH" python3 -I "$P" run -- "sleep 300 & echo \$! >'$scratch/orphan.pid'; wait" >/dev/null 2>&1 &
 runner=$!
 c="$(pid_in "$scratch/orphan.pid")"
 kill -9 "$runner" 2>/dev/null; wait "$runner" 2>/dev/null

@@ -9,6 +9,9 @@ Shipinetics uses [Semantic Versioning](https://semver.org).
 
 ## Unreleased
 
+### Fixed
+- **A verify run now records its processes as soon as its check starts.** Before, it first asked the system about them, which takes longer on a busy machine. When something killed the run in that time, the check's processes had no record, so the next run could not stop them.
+
 ## 0.13.0
 
 ### Added
