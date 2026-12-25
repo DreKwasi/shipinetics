@@ -100,20 +100,70 @@ def slashes(p):
 
 
 def native(p):
-    """A path from bash (/c/x on Windows) in the form that this Python uses. Unchanged elsewhere."""
+    """A path from bash (/c/x or /tmp/x on Windows) in the form that this Python uses. Unchanged
+    elsewhere."""
     if WINDOWS and p:
         m = re.match(r"^/([A-Za-z])(/|$)", p)
         if m:
             p = m.group(1).upper() + ":/" + p[3:]
-        elif re.match(r"^[a-z]:", p):
+        elif p.startswith("/") and not p.startswith("//"):
+            p = _from_msys(p)
+        if re.match(r"^[a-z]:", p):
             p = p[0].upper() + p[1:]   # one form for the drive letter, as /c/ is for bash
         p = os.path.normpath(p)
     return p
 
 
+_MSYS_PATHS = {}
+
+
+def _from_msys(p):
+    """A Git Bash path that isn't on a drive (/tmp/x, /usr/x) as a Windows path. Native Python
+    reads /tmp/x as C:/tmp/x, but Git Bash's /tmp is the user's temp folder: TMP, which Git Bash
+    passes on in Windows form, says where it is, with no process to start. For other paths cygpath
+    answers, once for each path. Unchanged if neither can say."""
+    top, _, rest = p[1:].partition("/")
+    if top == "tmp":
+        if "/tmp" not in _MSYS_PATHS:
+            t = os.environ.get("TMP") or os.environ.get("TEMP") or ""
+            # realpath gives the long name: TEMP can be a short one (C:/Users/RUNNER~1/...)
+            _MSYS_PATHS["/tmp"] = os.path.realpath(t) if re.match(r"^[A-Za-z]:[\\/]", t) else ""
+        base = _MSYS_PATHS["/tmp"]
+        if base:
+            return os.path.join(base, rest) if rest else base
+    if p not in _MSYS_PATHS:
+        import shutil
+        import subprocess
+        w, exe = p, shutil.which("cygpath")
+        for opts in (["-l", "-w"], ["-w"]) if exe else ():   # an old cygpath has no -l (long names)
+            try:
+                r = subprocess.run([exe] + opts + [p], stdout=subprocess.PIPE,
+                                   stderr=subprocess.DEVNULL, timeout=10)
+            except (OSError, subprocess.SubprocessError):
+                break
+            o = r.stdout.decode("utf-8", "replace").strip()
+            if r.returncode == 0 and o:
+                w = o
+                break
+        _MSYS_PATHS[p] = w
+    return _MSYS_PATHS[p]
+
+
+def posix(p):
+    """A Windows path (C:\\x\\y or C:/x/y) in the form that Git Bash uses (/c/x/y), as
+    sy_unix_path in lib.sh writes it, for files that the bash tools read too. Unchanged elsewhere."""
+    if not WINDOWS:
+        return p
+    m = re.match(r"^([A-Za-z]):[\\/]*(.*)$", p, re.S)
+    if m:
+        rest = m.group(2).replace("\\", "/")
+        return "/" + m.group(1).lower() + ("/" + rest if rest else "")
+    return p.replace("\\", "/")
+
+
 def logical_cwd():
     """The current folder as bash's $PWD names it (symlinks kept), else the real one."""
-    pwd = os.environ.get("PWD")
+    pwd = native(os.environ.get("PWD") or "")   # Git Bash's PWD is /c/x or /tmp/x on Windows
     if pwd and os.path.isabs(pwd):
         try:
             if os.path.samefile(pwd, "."):
@@ -660,7 +710,7 @@ def wt_sync(wt, main):
         with open(os.path.join(dst, ".gitignore"), "w") as f:
             f.write("*\n")
         with open(os.path.join(dst, ".copied-from"), "w") as f:
-            f.write(main + "\n")
+            f.write(posix(main) + "\n")   # the bash tools read it too
     except OSError:
         pass
     return True
