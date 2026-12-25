@@ -218,10 +218,14 @@ flowchart TD
   questions --> criteria["You approve the acceptance criteria"]
   criteria --> work["The agent writes the code, gets tests, verifies and gets reviews"]
   work --> pr["The agent opens the PR with a merge-risk grade"]
-  pr --> grade{"Which merge-risk grade does the PR have?"}
-  grade -->|"low"| low["Read how the agent verified the change, read the change, then merge"]
+  pr --> checks["The agent follows the checks and fixes what fails"]
+  checks --> grade{"Which merge-risk grade does the PR have?"}
+  grade -->|"low"| low["Read how the agent verified the change, and read the change"]
   grade -->|"medium"| medium["Read the Whiteboard and the files that the grade names"]
   grade -->|"high"| high["Do a full review"]
+  low --> yes["You say yes, and the agent merges the PR"]
+  medium --> yes
+  high --> yes
 ```
 
 Your part:
@@ -231,7 +235,7 @@ Your part:
 3. Approve the acceptance criteria. Test-writer writes tests only for what a criterion states. So when test-writer proposes a new criterion, decide if the spec needs it.
 4. Decide the design-system change requests in the worksheet, if there are any.
 5. Review the PR as its merge-risk grade tells you:
-   - **low:** look at how the agent verified it (the evidence, if any), read the change quickly, and merge;
+   - **low:** look at how the agent verified it (the evidence, if any), read the change quickly, and say yes to the merge;
    - **medium:** read the Whiteboard and the files that the grade names;
    - **high:** do a full review.
 6. If you asked for evidence and the project doesn't set `evidence_upload_cmd`, drag the recording into the PR.
