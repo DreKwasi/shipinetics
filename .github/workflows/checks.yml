@@ -78,3 +78,19 @@ jobs:
         with:
           persist-credentials: false
       - run: bash scripts/smoke-install.sh
+
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Build the website
+        working-directory: site
+        run: |
+          npm ci
+          npm run build

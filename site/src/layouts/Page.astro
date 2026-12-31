@@ -1,0 +1,61 @@
+---
+import '@fontsource-variable/host-grotesk/index.css';
+import '@fontsource-variable/geist-mono/index.css';
+import '../styles/global.css';
+import { repo, version } from '../data/repo';
+
+interface Props { title: string; description: string; index?: boolean }
+const { title, description, index = true } = Astro.props;
+const canonical = Astro.site && new URL(Astro.url.pathname, Astro.site);
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    {!index && <meta name="robots" content="noindex" />}
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    {index && canonical && (
+      <Fragment>
+        <link rel="canonical" href={canonical} />
+        <meta property="og:url" content={canonical} />
+        <meta property="og:image" content={new URL('/og.png', Astro.site)} />
+        <meta property="og:image:alt" content="Shipinetics. Your agent says it’s done. Make it prove it." />
+        <meta name="twitter:card" content="summary_large_image" />
+      </Fragment>
+    )}
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header>
+      <a class="brand" href="/">Shipinetics</a>
+      <a class="github" href={repo}>GitHub</a>
+    </header>
+    <main id="main"><slot /></main>
+    <footer>
+      <p>Shipinetics {version}, MIT License</p>
+      <ul>
+        <li><a href={`${repo}/blob/main/GETTING-STARTED.md`}>Guide</a></li>
+        <li><a href={`${repo}/blob/main/CHANGELOG.md`}>Changelog</a></li>
+        <li><a href={repo}>GitHub</a></li>
+      </ul>
+    </footer>
+  </body>
+</html>
+<style>
+  header { position: absolute; inset: 0 0 auto; z-index: 1; display: flex; align-items: center; justify-content: space-between; height: 80px; padding-inline: var(--gutter); }
+  header a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+  header a:hover { text-decoration: underline; }
+  .brand { font-size: 19px; font-weight: 650; letter-spacing: -.02em; }
+  .github { font-weight: 500; }
+  footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 32px; padding: 32px var(--gutter); border-top: 1px solid var(--line); color: var(--grey); font-size: 15px; }
+  footer p { display: flex; align-items: center; }
+  footer ul { display: flex; gap: 28px; margin: 0; padding: 0; list-style: none; }
+  footer a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); }
+</style>

@@ -5,3 +5,8 @@ updates:
     schedule:
       interval: monthly
     labels: [dependencies, no-changelog]
+  - package-ecosystem: npm
+    directory: /site
+    schedule:
+      interval: monthly
+    labels: [dependencies, no-changelog]
