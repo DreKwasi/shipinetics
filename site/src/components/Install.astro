@@ -1,0 +1,20 @@
+---
+import { install } from '../data/repo';
+---
+<div class="install">
+  <ol aria-label="Install commands for Claude Code">{install.map((line) => <li><code>{line}</code></li>)}</ol>
+  <button type="button" data-copy={install.join(' && ')}>Copy install command</button>
+</div>
+<style>
+  .install { overflow: hidden; border-radius: 12px; background: var(--ink); color: var(--paper); }
+  ol { margin: 0; padding: 20px 22px 16px; list-style: none; font: 400 14px/1.6 var(--mono); }
+  li { padding-left: 2ch; text-indent: -2ch; overflow-wrap: anywhere; }
+  li + li { margin-top: 4px; }
+  code { font-size: 1em; }
+  ::selection { background: var(--paper); color: var(--ink); }
+  button { visibility: hidden; display: block; width: calc(100% - 16px); min-height: 48px; margin: 0 8px 8px; border: 0; border-radius: 6px; background: var(--paper); color: var(--ink); font: 550 16px/1 var(--sans); cursor: pointer; transition: background-color .15s; }
+  @media (scripting: none) { button { display: none; } }
+  button:hover { background: var(--line); }
+  button:active { background: var(--rule); }
+  button:focus-visible { outline-color: var(--ink); outline-offset: -5px; }
+</style>

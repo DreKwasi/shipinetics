@@ -54,6 +54,7 @@ Read [README.md](README.md) first, especially the sections "Instructions and enf
 | Harnesses | `harnesses.tsv`, `docs/research/` | What each harness enforces today, and the research behind it. `shipinetics status` reads `harnesses.tsv` |
 | Terms and decisions | `GLOSSARY.md`, `docs/adr/` | The words that Shipinetics uses, and the decisions that are hard to reverse |
 | Setup templates | `skills/setup/templates/` | The files that `/shipinetics:setup` writes into a project |
+| Website | `site/` | The landing page, built with Astro for Cloudflare Workers. [site/README.md](site/README.md) says how to run and deploy it |
 | Tests | `tests/test-*.sh`, `tests/helpers.sh` | One file for each part. `tests/run.sh` runs all of them |
 
 ## Running checks

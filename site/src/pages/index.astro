@@ -1,0 +1,220 @@
+---
+import Page from '../layouts/Page.astro';
+import Install from '../components/Install.astro';
+import { repo } from '../data/repo';
+
+// An example session. The two "Stopped" replies are the guards' own words, from scripts/py/hooks.py.
+const session = [
+  { tool: 'Edit', target: 'src/cart/session.ts' },
+  { tool: 'Edit', target: 'tests/cart.test.ts', stopped: 'The agent that writes the code doesn’t write its tests.' },
+  { tool: 'Agent', target: 'test-writer', result: 'Wrote 3 tests, one for each criterion' },
+  { tool: 'Bash', target: 'gh pr create', stopped: 'The complete verify hasn’t passed on this exact code, so the PR can’t open yet.' },
+  { tool: 'Bash', target: 'shipinetics-verify', result: 'Types, lint, tests and build passed' },
+  { tool: 'Bash', target: 'gh pr create', result: 'Pull request opened' },
+];
+
+const stops = [
+  ['Editing its own tests', 'Edit tests/cart.test.ts', 'The agent that writes the code can’t use its edit tools on test files. A separate agent writes the tests, from the criteria you approved.'],
+  ['Opening a pull request too early', 'gh pr create', 'Your checks have to pass on that exact code first. Change one line and they have to pass again.'],
+  ['Printing your secrets', 'printenv', 'It can’t print your environment variables or read credential files such as SSH keys. To protect a .env file, add it to .shipinetics/secret-paths.'],
+  ['Adding skills, plugins and MCP servers', 'claude mcp add', 'The usual install commands wait for your yes.'],
+];
+
+const steps = [
+  ['You agree on what done means', 'The agent writes the criteria. You approve them before it writes code.'],
+  ['It builds and tests', 'One agent writes the code. Another writes the tests.'],
+  ['It uses the feature', 'It opens the real app and tries the change the way a user would.'],
+  ['Other agents review it', 'They didn’t write the code. They read it and grade the risk of merging.'],
+  ['You decide on the merge', 'The pull request says what was checked. The agent merges only after your yes.'],
+];
+
+---
+<Page
+  title="Shipinetics: make your coding agent prove its work"
+  description="A free plugin for Claude Code. It stops the agent when it edits its own tests, opens a pull request before the checks pass or prints your secrets."
+>
+  <section class="hero">
+    <div class="pitch">
+      <h1>Your agent says it’s done. Make it prove it.</h1>
+      <p class="lead">Shipinetics is a free plugin for Claude Code. It stops the agent when it edits its own tests, opens a pull request before the checks pass or prints your secrets.</p>
+      <Install />
+      <p class="also quiet">Then run <code>/shipinetics:setup</code> in Claude Code, in your project. The test and pull request rules start there.</p>
+    </div>
+    <div class="stage">
+      <figure>
+        <div class="card">
+        <p class="prompt">Keep the cart when someone signs in</p>
+        <ol>
+          {session.map((step, i) => (
+            <li style={`--i: ${i}`}>
+              <p class="call"><span>{step.tool}</span> <code>{step.target}</code></p>
+              {step.stopped && <p class="stopped"><strong>Stopped</strong> {step.stopped}</p>}
+              {step.result && <p class="result">{step.result}</p>}
+            </li>
+          ))}
+        </ol>
+        </div>
+        <figcaption>Example session, shortened</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>What it stops</h2>
+    <dl class="stops">
+      {stops.map(([name, action, text]) => <div><dt>{name}</dt><dd><code>{action}</code>{text}</dd></div>)}
+    </dl>
+  </section>
+
+  <section class="section run">
+    <div class="run-text">
+      <h2>Every task ends in a pull request you can judge</h2>
+      <p class="note">Code enforces the stops above. These steps are instructions that the agent follows.</p>
+      <ol>
+        {steps.map(([name, text]) => <li><h3>{name}</h3><p>{text}</p></li>)}
+      </ol>
+    </div>
+    <figure class="pr">
+      <div class="card">
+      <p class="pr-title">Keep the cart after sign-in</p>
+      <h3>What done means</h3>
+      <ul>
+        <li>Items added as a guest stay after sign-in</li>
+        <li>The same item in both carts adds up</li>
+        <li>Signing out empties the cart on that device</li>
+      </ul>
+      <h3>How it was checked</h3>
+      <p>All checks passed on this commit. The agent signed in with a full guest cart in the running app and saw all three results.</p>
+      <h3>Merge risk</h3>
+      <p><strong>Low.</strong> One module changed. No change to payments or stored data.</p>
+      </div>
+      <figcaption>Example pull request</figcaption>
+    </figure>
+  </section>
+
+  <section class="section">
+    <h2>Questions</h2>
+    <dl class="questions">
+      <div><dt>Does every typo get the full process?</dt><dd>No. A one-line fix skips the criteria and the plan. It still runs the checks.</dd></div>
+      <div><dt>Can the agent get around it?</dt><dd>Yes. The test rule covers Claude’s edit tools, so a shell command can still change a test. The other rules read the text of a command, so a script can hide what it does. The reviewers look for both.</dd></div>
+      <div><dt>What does it cost?</dt><dd>The plugin is free. Each task uses more tokens, because other agents write the tests and review the work.</dd></div>
+      <div><dt>Does it work with Antigravity?</dt><dd>Yes, without the rule that stops the agent from editing its own tests. <a href={`${repo}#other-harnesses-one-installer`}>Install it from a clone</a></dd></div>
+      <div><dt>What if I stop using it?</dt><dd>Setup adds scripts, docs, git hooks and Claude settings to your project. <a href={`${repo}#remove-shipinetics`}>Follow the steps to remove them</a></dd></div>
+      <div><dt>What do I need?</dt><dd>Git, bash and Python 3.7 or later, on macOS, Linux or Windows.</dd></div>
+    </dl>
+  </section>
+
+  <section class="section close">
+    <div>
+      <h2>Try it on your next task</h2>
+      <p class="lead">Install it, then run <code>/shipinetics:setup</code> in Claude Code, in your project. The guide has each step and the companion skills it works with. <a href={`${repo}/blob/main/GETTING-STARTED.md`}>Read the guide</a></p>
+    </div>
+    <Install />
+  </section>
+  <p class="status" role="status"></p>
+</Page>
+
+<script>
+  const status = document.querySelector('.status');
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
+    if (!navigator.clipboard) break;
+    button.style.visibility = 'visible';
+    const label = button.textContent ?? '';
+    let timer = 0;
+    const show = (text: string) => {
+      button.textContent = text;
+      if (status) status.textContent = text;
+    };
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(button.dataset.copy ?? '');
+        show('Copied. Paste it in your terminal');
+      } catch {
+        show('Couldn’t copy. Select the text above');
+      }
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        button.textContent = label;
+        if (status) status.textContent = '';
+      }, 2600);
+    });
+  }
+</script>
+
+<style>
+  .hero { display: grid; grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); min-height: max(100svh, 680px); }
+  .pitch { display: flex; flex-direction: column; justify-content: center; padding: 112px clamp(32px, 4vw, 72px) 56px var(--gutter); }
+  h1 { font-size: clamp(42px, 4.9vw, 80px); line-height: 1; }
+  .lead { max-width: 46ch; margin-top: 24px; font-size: 19px; line-height: 1.55; }
+  .pitch :global(.install) { width: 100%; max-width: 500px; margin-top: 36px; }
+  .also { margin-top: 16px; font-size: 15px; }
+  .also { max-width: 500px; }
+  .questions dd a { color: var(--ink); }
+
+  .stage { display: grid; align-items: center; padding: 104px clamp(24px, 4.5vw, 80px) 56px; background: var(--field); }
+  figure { margin: 0; }
+  figcaption { margin-top: 16px; color: var(--grey); font-size: 15px; }
+  .status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .card { background: var(--paper); border-radius: 14px; box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 24px 48px -20px rgb(0 0 0 / .16); }
+  .stage figure { width: 100%; max-width: 620px; margin-inline: auto; }
+  .stage .card { padding: clamp(20px, 2.4vw, 34px); }
+  .prompt { padding-bottom: 20px; border-bottom: 1px solid var(--line); font-size: 18px; font-weight: 550; }
+  .stage ol { margin: 0; padding: 0; list-style: none; }
+  .stage li { margin-top: 18px; font-size: 15px; line-height: 1.5; }
+  @keyframes stop { from { clip-path: inset(0 100% 0 0 round 8px); } to { clip-path: inset(0 round 8px); } }
+  .call { display: grid; grid-template-columns: 56px 1fr; overflow-wrap: anywhere; }
+  .call span, .result { color: var(--grey); }
+  .result { padding-left: 56px; }
+  .stopped { margin: 6px 0 0 56px; padding: 10px 14px; border-radius: 8px; background: var(--ink); color: var(--paper); animation: stop .45s cubic-bezier(.16, 1, .3, 1) calc(.25s + var(--i) * .2s) backwards; }
+  .stopped strong { font-weight: 650; }
+
+  dl, dd { margin: 0; }
+  dt { font-weight: 600; letter-spacing: -.012em; }
+  dd { color: var(--grey); }
+  .stops { margin-top: clamp(40px, 5vw, 72px); }
+  .stops div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--between); align-items: baseline; padding-block: clamp(22px, 2.4vw, 34px); border-top: 1px solid var(--line); }
+  .stops dt { font-size: clamp(22px, 2.1vw, 30px); font-weight: 520; letter-spacing: -.025em; line-height: 1.25; }
+  .stops dd { max-width: 54ch; font-size: 18px; color: var(--ink); }
+  .stops code { display: block; margin-bottom: 8px; font-size: 15px; color: var(--grey); }
+
+  .run { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px var(--between); align-items: start; background: var(--field); }
+  .note { max-width: 46ch; margin-top: 20px; font-size: 18px; }
+  .run ol { margin: 40px 0 0; padding: 0; list-style: none; counter-reset: step; }
+  .run ol li + li { margin-top: 28px; }
+  .run ol li { position: relative; padding-left: 40px; counter-increment: step; }
+  .run ol li::before { content: counter(step); position: absolute; left: 0; font-size: 20px; line-height: 1.35; color: var(--grey); font-variant-numeric: tabular-nums; }
+  .run ol p { max-width: 46ch; margin-top: 4px; color: var(--grey); }
+  .pr { position: sticky; top: 40px; }
+  .pr .card { padding: clamp(24px, 3vw, 44px); }
+  .pr-title { padding-bottom: 22px; border-bottom: 1px solid var(--line); font-size: 26px; font-weight: 560; letter-spacing: -.025em; line-height: 1.2; }
+  .pr h3 { margin-top: 28px; font-size: 17px; }
+  .pr h3 ~ p, .pr ul { margin: 6px 0 0; color: var(--grey); }
+  .pr p strong { color: var(--ink); font-weight: 600; }
+  .pr ul { padding-left: 1.1em; }
+  .pr li + li { margin-top: 4px; }
+
+  .questions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px var(--between); margin-top: clamp(40px, 5vw, 72px); }
+  .questions dt { font-size: 20px; }
+  .questions dd { max-width: 54ch; margin-top: 8px; }
+
+  .close { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px var(--between); align-items: center; border-top: 1px solid var(--line); }
+  .close :global(.install) { width: 100%; }
+
+  @media (max-width: 960px) {
+    .hero, .run, .close { grid-template-columns: minmax(0, 1fr); }
+    .hero { min-height: 0; }
+    .pitch { padding: 120px var(--gutter) 56px; }
+    .stage { padding: 40px var(--gutter) 56px; }
+    .stage figure { max-width: none; }
+    .pr { position: static; }
+    .close :global(.install) { max-width: 500px; }
+  }
+  @media (max-width: 640px) {
+    .stops div, .questions { grid-template-columns: minmax(0, 1fr); }
+    .stops dd { margin-top: 8px; font-size: 17px; }
+    .questions { row-gap: 32px; }
+    .call { grid-template-columns: 48px 1fr; }
+    .result { padding-left: 48px; }
+    .stopped { margin-left: 0; }
+  }
+</style>
